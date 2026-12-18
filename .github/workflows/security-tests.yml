@@ -36,5 +36,11 @@ jobs:
         run: python -m unittest discover -s tests -p 'test_json_serialization.py' -v
       - name: Run cache key tests
         run: python -m unittest discover -s tests -p 'test_cache_keys.py' -v
+      - name: Run settings repository and service tests
+        run: python -m unittest discover -s tests -p 'test_settings_service.py' -v
+      - name: Run public route compatibility tests
+        run: python -m unittest discover -s tests -p 'test_public_page_routes.py' -v
       - name: Check frontend utility syntax
-        run: node --check static/resource-utils.js
+        run: node --check static/resource-utils.js && node --check static/admin-utils.js
+      - name: Run frontend utility tests
+        run: node --test tests/test_admin_utils.cjs
