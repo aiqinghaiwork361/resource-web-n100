@@ -78,3 +78,18 @@
 - 旧 SHA256 校验只负责验证；成功后的 bcrypt 重哈希持久化仍需在认证服务中实现，不能把“验证兼容”误称为“已自动迁移”。
 
 此步骤刻意不移动路由和会话逻辑，以避免破坏 Flask 装饰器、session、CSRF 和现有 URL 契约。下一批迁移将先抽离无 request/session 依赖的配置、验证和数据访问组件。
+
+
+## 7. 第三阶段：安全 URL 校验与数据库连接池抽离
+
+本阶段在保持现有 HTTP 与数据库契约的前提下，完成了两处可独立测试的基础设施迁移：
+
+- 新增 `security/url_validation.py`，集中图片代理 URL 的 HTTPS、域名边界、userinfo、DNS 解析及公网 IP 校验。
+- `app.py` 从该模块导入校验函数，继续使用原有 `_img_proxy_url_ok` 名称；`/api/img_proxy` 路由、缓存层与回源时禁止跟随重定向的策略未改。
+- 新增 URL 校验测试，覆盖恶意域名伪装、userinfo、非 HTTPS、私网解析、DNS 失败和畸形 authority。
+- 新增 `database/pool.py`，集中构建 MySQL 配置和 DBUtils 连接池；`app.py` 通过 `build_database_pool()` 初始化，并保留 `DB_CONFIG`、`_pool`、`get_db()` 的兼容入口。
+- `db_session()` 仍留在 Flask 入口，保留成功 commit、异常 rollback、finally close 的现有行为；现阶段不将它迁入独立模块，以免破坏既有 monkeypatch/调用约定。
+- 新增 `tests/test_database_pool.py`，使用注入的 fake driver/pool 验证环境变量映射、DictCursor、连接池容量与会话初始化 SQL，不连接真实数据库。
+- GitHub Actions 已增加数据库池配置测试步骤。最新工作流运行结果尚未返回；不能据此宣称 CI 已通过。
+
+当前 `app.py` 已从 8,016 行基线降至约 7,896 行。路由拆分、完整数据库 repository/service 层、前后台 JS 模块化和真实设备验收仍未完成。
