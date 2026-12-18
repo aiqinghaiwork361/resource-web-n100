@@ -64,6 +64,8 @@ class ImageProxyUrlValidationTests(unittest.TestCase):
             ("https://tmdb.org.evil.com/image.jpg", "host"),
             ("https://image.tmdb.org@evil.com/image.jpg", "userinfo"),
             ("http://image.tmdb.org/image.jpg", "scheme"),
+            ("https://image.tmdb.org:bad/image.jpg", "unparsable"),
+            ("https://[invalid/image.jpg", "unparsable"),
             ("", "empty"),
         )
         for url, reason in cases:
