@@ -306,45 +306,21 @@ def db_session():
     finally:
         db.close()
 
-def _get_tmdb_api_key():
-    """从 settings 表中获取 TMDB API Key，环境变量 TMDB_API_KEY 优先"""
-    env_key = os.environ.get("TMDB_API_KEY")
-    if env_key:
-        return env_key
-    try:
-        db = get_db()
-        try:
-            cur = db.cursor()
-            cur.execute("SELECT `value` FROM settings WHERE `key`='tmdb_api_key'")
-            row = cur.fetchone()
-            if row and row.get("value"):
-                return row["value"]
-        finally:
-            db.close()
-    except Exception:
-        pass
-    raise RuntimeError("TMDB API Key 未配置：请设置环境变量 TMDB_API_KEY 或在 settings 表中添加 tmdb_api_key")
+from repositories.settings import SettingsRepository
+from services.settings_service import SettingsService
 
+_settings_service = SettingsService(SettingsRepository(get_db), os.environ)
+
+
+def _get_tmdb_api_key():
+    """从环境变量或 settings 表获取 TMDB API Key。"""
+    return _settings_service.get_tmdb_api_key()
 
 
 def _get_setting(key, default=None):
-    """从 settings 表读取配置，环境变量优先，数据库兜底"""
-    env_val = os.environ.get(key.upper())
-    if env_val:
-        return env_val
-    try:
-        db = get_db()
-        try:
-            cur = db.cursor()
-            cur.execute("SELECT `value` FROM settings WHERE `key`=%s", (key.lower(),))
-            row = cur.fetchone()
-            if row and row.get("value"):
-                return row["value"]
-        finally:
-            db.close()
-    except Exception:
-        pass
-    return default
+    """环境变量优先，数据库兜底；保留旧函数签名供现有调用兼容。"""
+    return _settings_service.get(key, default)
+
 
 # 设置 secret_key（_get_setting 可用后）
 app.secret_key = _get_setting("secret_key") or os.environ.get("SECRET_KEY")
