@@ -41,6 +41,6 @@ jobs:
       - name: Run public route compatibility tests
         run: python -m unittest discover -s tests -p 'test_public_page_routes.py' -v
       - name: Check frontend utility syntax
-        run: node --check static/resource-utils.js && node --check static/admin-utils.js
+        run: node --check static/resource-utils.js && node --check static/admin-utils.js && node --check static/admin-api.js
       - name: Run frontend utility tests
-        run: node --test tests/test_admin_utils.cjs
+        run: node --test tests/test_admin_utils.cjs tests/test_admin_api.cjs
