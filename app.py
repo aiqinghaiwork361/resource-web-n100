@@ -308,53 +308,20 @@ def add_security_headers(response):
     return response
 
 
-# ==================== 配置 ====================
-DB_CONFIG = {
-    "host": os.environ.get("DB_HOST", "172.23.0.2"),
-    "port": int(os.environ.get("DB_PORT", 3306)),
-    "user": os.environ.get("DB_USER", "root"),
-    "password": os.environ.get("DB_PASSWORD"),
-    "database": os.environ.get("DB_NAME", "pan_resource"),
-    "charset": "utf8mb4",
-    "cursorclass": pymysql.cursors.DictCursor,
-    "connect_timeout": 10,
-    "read_timeout": 30,
-    "write_timeout": 30,
-}
+# ==================== 数据库连接池 ====================
+from database.pool import build_database_pool
 
-# ==================== 限流 ====================
-from dbutils.pooled_db import PooledDB
-
-_pool = PooledDB(
-    creator=pymysql,
-    maxconnections=30,
-    mincached=3,
-    maxcached=8,
-    blocking=True,
-    maxusage=None,
-    setsession=["SET NAMES utf8mb4", "SET time_zone = '+08:00'"],
-    ping=1,  # ping before use
-    **DB_CONFIG,
-)
-
+DB_CONFIG, _pool = build_database_pool()
 
 def get_db():
+    """获取连接池连接；调用方负责 close() 归还连接池。"""
     return _pool.connection()
-
 
 from contextlib import contextmanager
 
 @contextmanager
 def db_session():
-    """数据库会话上下文管理器：统一 cursor 获取/commit/异常回滚/连接归还。
-
-    消除散落在 60+ 路由里的 db=get_db(); try: ... finally: db.close() 样板。
-    用法:
-        with db_session() as cur:
-            cur.execute(...)
-            rows = cur.fetchall()
-    语义: 正常退出自动 commit；抛异常自动 rollback 并向上抛；连接始终归还池。
-    """
+    """统一 cursor、commit/rollback 与连接归还语义。"""
     db = get_db()
     try:
         cur = db.cursor()
@@ -368,7 +335,6 @@ def db_session():
         raise
     finally:
         db.close()
-
 
 def _get_tmdb_api_key():
     """从 settings 表中获取 TMDB API Key，环境变量 TMDB_API_KEY 优先"""
