@@ -3777,11 +3777,9 @@ def api_user_change_password():
         db.close()
 
 
-@app.route("/terms")
-@app.route("/disclaimer")
-def page_terms():
-    """使用条款与免责声明页面"""
-    return send_from_directory(app.root_path, "terms.html")
+from routes.public_pages import register_public_pages
+
+register_public_pages(app)
 
 
 # ==================== 积分与签到管理接口 ====================
