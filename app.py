@@ -4404,6 +4404,7 @@ register_watchlist_routes(
     app,
     get_db=get_db,
     group_required=group_required_for_favorites,
+    csrf=csrf,
 )
 
 # ==================== TMDB 海报片单（首页海报墙收藏） ====================
