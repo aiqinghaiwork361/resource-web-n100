@@ -1,0 +1,98 @@
+/* ============================================================
+   VaultDrive Design Tokens  ·  v8 "Guangya Warm Gold"
+   ------------------------------------------------------------
+   光鸭暖金：暖米白 × 琥珀橙金 × 深咖。温暖文艺的影院气息，
+   参考光鸭·臻影社的黑金浅色体系。保留旧变量名兼容别名。
+   ============================================================ */
+:root {
+  /* ---- 品牌主色：琥珀橙金 (Amber Gold) ---- */
+  --brand: #f8a53d;
+  --brand-strong: #e8922a;
+  --brand-deep: #8a6533;
+  --brand-soft: #f6d5a8;
+  --brand-rgb: 248, 165, 61;
+
+  /* ---- 铂金点缀（副强调，暖银） ---- */
+  --platinum: #b8ad97;
+  --platinum-rgb: 184, 173, 151;
+
+  /* ---- 背景层次：暖米白 ---- */
+  --bg: #f2eee5;
+  --bg-deep: #e9e3d6;
+  --bg-surface: #faf7f0;
+  --bg-card: #ffffff;
+  --bg-card-hover: #fffdf7;
+  --bg-elevated: #ffffff;
+  --bg-glass: rgba(255, 253, 247, 0.92);
+
+  /* ---- 表面 ---- */
+  --surface: rgba(61, 53, 44, 0.03);
+  --surface-hover: rgba(61, 53, 44, 0.06);
+  --surface-brand: rgba(248, 165, 61, 0.12);
+
+  /* ---- 文本：深咖 ---- */
+  --text-primary: #3d352c;
+  --text-secondary: #6b6152;
+  --text-muted: #9a9184;
+  --text: #3d352c;
+  --text-dim: #6b6152;
+  --text-dimmer: #9a9184;
+
+  /* ---- 语义色 ---- */
+  --success: #4f8f5a;
+  --danger: #c8513a;
+  --warning: #e0a458;
+  --gold: #c8903a; /* 评分 */
+
+  /* ---- 边框 ---- */
+  --border: rgba(61, 53, 44, 0.12);
+  --border-subtle: rgba(61, 53, 44, 0.08);
+  --border-medium: rgba(61, 53, 44, 0.18);
+  --border-brand: rgba(248, 165, 61, 0.55);
+
+  /* ---- 圆角 ---- */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 18px;
+  --radius-pill: 999px;
+
+  /* ---- 阴影：轻柔，弱投影 ---- */
+  --shadow-card: 0 1px 2px rgba(61, 53, 44, 0.06), 0 2px 8px rgba(61, 53, 44, 0.05);
+  --shadow-hover: 0 4px 16px rgba(61, 53, 44, 0.12), 0 0 0 1px rgba(248, 165, 61, 0.4);
+  --shadow-glow: 0 0 0 1px rgba(248, 165, 61, 0.5);
+  --shadow-glow-purple: 0 0 0 1px rgba(200, 144, 58, 0.35);
+
+  /* ---- 渐变 ---- */
+  --gradient: linear-gradient(135deg, #f8a53d 0%, #c8903a 100%);
+  --gradient-brand: linear-gradient(135deg, #f8a53d 0%, #d98a2b 100%);
+
+  /* ---- 字体 ---- */
+  --font-display: 'Fraunces', 'Noto Sans SC', serif;
+  --font-mono: 'JetBrains Mono', 'Sora', 'Noto Sans SC', sans-serif;
+  --font-body: 'Plus Jakarta Sans', 'Sora', 'Noto Sans SC', sans-serif;
+
+  --header-h: 68px;
+  --sidebar-w: 220px;
+
+  /* ---- 兼容别名 ---- */
+  --green: var(--brand);
+  --green-dim: var(--brand-deep);
+  --green-glow: rgba(var(--brand-rgb), 0.28);
+  --blue: var(--brand);
+  --blue-glow: rgba(var(--brand-rgb), 0.28);
+  --purple: #c8903a;
+  --purple-glow: rgba(200, 144, 58, 0.2);
+  --pink: var(--brand-soft);
+  --amber: var(--platinum);
+  --amber-dim: #6b6152;
+  --amber-glow: rgba(184, 173, 151, 0.1);
+  --red: var(--danger);
+  --red-dim: #a4472f;
+  --accent-primary: var(--brand);
+  --accent-secondary: #c8903a;
+  --accent-green: var(--brand);
+  --accent-red: var(--danger);
+  --accent-purple: #c8903a;
+  --accent-gold: var(--gold);
+}

@@ -1,0 +1,806 @@
+/* ============================================
+   v20261125: Aurora Cinema — UI 魔改覆盖层
+   设计方向：深海暗夜 + 影院银幕
+   - 底层：纯黑 → 冷调深蓝渐层，建立纵深
+   - 强调色：琥珀金 → 金/青双强调，状态可辨
+   - 层级：Header / Hero / Filter / Grid 四段式分区
+   - 全部为覆盖层，不改动既有 class 结构与 JS 行为
+   ============================================ */
+
+/* ---------- 1. 设计令牌升级 ---------- */
+:root {
+  /* 冷调分层底色：避免大面积死黑 */
+  --bg: #05070c;
+  --bg-deep: #020306;
+  --bg-surface: rgba(255, 255, 255, 0.045);
+  --bg-card: #0d1119;
+  --bg-card-hover: #151b26;
+  --bg-glass: rgba(8, 11, 18, 0.78);
+
+  /* 双强调色：琥珀金（品牌/主操作）+ 冷青（次级/信息态） */
+  --green: #f5c451;
+  --green-dim: #d9a12e;
+  --green-glow: rgba(245, 196, 81, 0.30);
+  --cyan: #5fd4d4;
+  --cyan-glow: rgba(95, 212, 212, 0.22);
+
+  --amber: #e7e9ee;
+  --amber-dim: #9aa3b2;
+
+  --text-primary: #f2f5f9;
+  --text-secondary: #a8b2c1;
+  --text-muted: #6f7a8c;
+  --text-dim: #a8b2c1;
+  --text-dimmer: #6f7a8c;
+
+  /* 描边：冷调分层，弱化死黑边界 */
+  --border: rgba(255, 255, 255, 0.10);
+  --border-subtle: rgba(255, 255, 255, 0.065);
+  --border-medium: rgba(255, 255, 255, 0.16);
+
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+
+  --font-display: 'Space Grotesk', 'Noto Sans SC', system-ui, sans-serif;
+  --font-body: 'Sora', 'Noto Sans SC', system-ui, sans-serif;
+  --font-mono: 'Sora', 'Noto Sans SC', monospace;
+
+  --shadow-card: 0 1px 0 rgba(255, 255, 255, 0.05), 0 12px 32px rgba(0, 0, 0, 0.55);
+  --shadow-hover: 0 0 0 1px rgba(245, 196, 81, 0.28), 0 20px 48px rgba(0, 0, 0, 0.7), 0 0 40px rgba(245, 196, 81, 0.10);
+
+  /* 新增：区段节奏 */
+  --section-gap: 44px;
+  --header-h: 64px;
+}
+
+/* ---------- 2. 页面底：分层渐层，避免死黑 ---------- */
+html, body {
+  background:
+    radial-gradient(ellipse 120% 60% at 50% -10%, rgba(95, 212, 212, 0.055) 0%, transparent 55%),
+    radial-gradient(ellipse 100% 50% at 10% 0%, rgba(245, 196, 81, 0.045) 0%, transparent 50%),
+    linear-gradient(180deg, #05070c 0%, #04060a 45%, #03050a 100%) !important;
+  background-attachment: fixed !important;
+  color: var(--text-primary) !important;
+}
+
+::selection {
+  background: rgba(245, 196, 81, 0.32);
+  color: #fff;
+}
+
+/* ---------- 3. Header：玻璃拟态 + 分区 ---------- */
+.header {
+  background: var(--bg-glass) !important;
+  backdrop-filter: blur(28px) saturate(1.6);
+  -webkit-backdrop-filter: blur(28px) saturate(1.6);
+  border-bottom: 1px solid var(--border-subtle) !important;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.03), 0 10px 30px rgba(0, 0, 0, 0.4) !important;
+  min-height: var(--header-h);
+}
+
+.header .logo {
+  font-size: 1.12rem !important;
+  letter-spacing: -0.03em !important;
+  transition: opacity 0.2s ease;
+}
+.header .logo:hover { opacity: 0.82; }
+
+/* Logo 图标：改成金色渐层方块 */
+.logo-icon {
+  width: 10px !important;
+  height: 10px !important;
+  border-radius: 3px !important;
+  background: linear-gradient(135deg, #f7d477 0%, #d9a12e 55%, #b8791f 100%) !important;
+  box-shadow: 0 0 12px rgba(245, 196, 81, 0.55), 0 0 0 1px rgba(245, 196, 81, 0.25);
+}
+
+/* 主导航：底部指示线，hover 时点亮 */
+.header-nav a {
+  position: relative;
+  font-size: 0.86rem !important;
+  font-weight: 500;
+  color: var(--text-secondary) !important;
+  padding: 6px 2px;
+  transition: color 0.22s ease;
+}
+.header-nav a::after {
+  content: '';
+  position: absolute;
+  left: 0; right: 0; bottom: -2px;
+  height: 1.5px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, transparent, var(--green), transparent);
+  transform: scaleX(0);
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.header-nav a:hover,
+.header-nav a.active {
+  color: var(--text-primary) !important;
+}
+.header-nav a:hover::after,
+.header-nav a.active::after { transform: scaleX(1); }
+
+/* 登录/主按钮：实心强调态 */
+.header .btn-ghost {
+  background: rgba(245, 196, 81, 0.10) !important;
+  border: 1px solid rgba(245, 196, 81, 0.34) !important;
+  color: var(--green) !important;
+  font-weight: 600 !important;
+  border-radius: 999px !important;
+  padding: 7px 18px !important;
+  transition: all 0.22s ease;
+}
+.header .btn-ghost:hover {
+  background: rgba(245, 196, 81, 0.18) !important;
+  border-color: rgba(245, 196, 81, 0.55) !important;
+  box-shadow: 0 0 22px rgba(245, 196, 81, 0.22);
+  transform: translateY(-1px);
+}
+
+/* 全局搜索框 */
+.search-global {
+  background: rgba(255, 255, 255, 0.045) !important;
+  border: 1px solid var(--border-subtle) !important;
+  border-radius: 999px !important;
+  padding: 0 4px 0 16px !important;
+  transition: all 0.24s ease;
+}
+.search-global:focus-within {
+  border-color: rgba(245, 196, 81, 0.42) !important;
+  background: rgba(255, 255, 255, 0.07) !important;
+  box-shadow: 0 0 0 3px rgba(245, 196, 81, 0.10);
+}
+.search-global input { color: var(--text-primary) !important; }
+.search-global .search-btn {
+  background: rgba(245, 196, 81, 0.13) !important;
+  border-radius: 999px !important;
+  color: var(--green) !important;
+  transition: all 0.2s ease;
+}
+.search-global .search-btn:hover {
+  background: rgba(245, 196, 81, 0.26) !important;
+  color: #fff !important;
+}
+
+/* ---------- 4. Hero 区：留白与排版层级 ---------- */
+.archive-hero {
+  padding: 72px 24px 60px !important;
+  margin: 0 0 var(--section-gap) !important;
+  border-radius: 0 !important;
+}
+
+.archive-hero-bg {
+  filter: saturate(0.95) brightness(0.9);
+}
+.archive-hero-veil {
+  background:
+    radial-gradient(ellipse 80% 70% at 50% 40%, rgba(0, 0, 0, 0.35) 0%, rgba(3, 5, 10, 0.80) 62%, rgba(3, 5, 10, 0.97) 100%) !important;
+}
+
+.archive-hero-content {
+  width: min(760px, 100%);
+}
+
+/* kicker：胶囊标签，明确作为「眉标」而非普通文本 */
+.archive-kicker {
+  display: inline-block;
+  font-size: 0.68rem !important;
+  letter-spacing: 0.26em !important;
+  font-weight: 600;
+  color: var(--green) !important;
+  background: rgba(245, 196, 81, 0.08);
+  border: 1px solid rgba(245, 196, 81, 0.22);
+  padding: 5px 14px 5px 16px;
+  border-radius: 999px;
+  margin-bottom: 22px !important;
+  backdrop-filter: blur(8px);
+}
+
+/* 品牌大标题：加入金色渐变文字 + 柔和辉光 */
+.home-search-title,
+.brand-mark {
+  font-size: clamp(2.8rem, 7vw, 4.3rem) !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.045em !important;
+  line-height: 1 !important;
+  margin: 0 0 14px !important;
+  background: linear-gradient(175deg, #ffffff 0%, #f7d88f 48%, #d9a12e 100%) !important;
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+  -webkit-text-fill-color: transparent !important;
+  color: transparent !important;
+  filter: drop-shadow(0 4px 30px rgba(245, 196, 81, 0.22));
+}
+
+.home-search-subtitle {
+  font-size: 1.02rem !important;
+  color: var(--text-secondary) !important;
+  margin: 0 auto 34px !important;
+  line-height: 1.7 !important;
+}
+
+/* Hero 焦点特征卡 */
+.hero-feature {
+  background: rgba(255, 255, 255, 0.045) !important;
+  border: 1px solid var(--border-subtle) !important;
+  border-radius: var(--radius-lg) !important;
+  backdrop-filter: blur(18px);
+  box-shadow: var(--shadow-card) !important;
+  margin-bottom: 26px !important;
+  transition: all 0.26s ease;
+}
+.hero-feature:hover {
+  border-color: rgba(245, 196, 81, 0.30) !important;
+  transform: translateY(-2px);
+}
+
+/* ---------- 5. 搜索框：主 CTA 化 ---------- */
+.home-search-box {
+  max-width: 660px !important;
+  padding: 7px 7px 7px 18px !important;
+  background: rgba(255, 255, 255, 0.05) !important;
+  border: 1px solid var(--border-medium) !important;
+  border-radius: 999px !important;
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.03) !important;
+  backdrop-filter: blur(16px);
+  transition: all 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.home-search-box:focus-within {
+  border-color: rgba(245, 196, 81, 0.48) !important;
+  background: rgba(255, 255, 255, 0.075) !important;
+  box-shadow: 0 0 0 4px rgba(245, 196, 81, 0.10), 0 18px 46px rgba(0, 0, 0, 0.55), 0 0 40px rgba(245, 196, 81, 0.12) !important;
+  transform: translateY(-1px);
+}
+.home-search-box input {
+  font-size: 1rem !important;
+  color: var(--text-primary) !important;
+}
+.home-search-box input::placeholder { color: var(--text-muted) !important; }
+
+.home-search-btn {
+  background: linear-gradient(135deg, #f7d477 0%, #e0a92f 100%) !important;
+  color: #14100a !important;
+  font-weight: 700 !important;
+  border-radius: 999px !important;
+  padding: 10px 26px !important;
+  letter-spacing: 0.04em;
+  box-shadow: 0 6px 20px rgba(245, 196, 81, 0.26);
+  transition: all 0.22s ease;
+}
+.home-search-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 30px rgba(245, 196, 81, 0.40);
+  filter: brightness(1.06);
+}
+.home-search-btn:active { transform: translateY(0); }
+
+/* 雷达图标：静态化，避免持续动画造成干扰 */
+.home-radar-beacon .beacon-pulse,
+.home-radar-beacon .beacon-scan { animation: none !important; }
+.home-radar-beacon svg { opacity: 0.9; }
+
+/* ---------- 6. 建议 / 筛选标签：统一胶囊语言 ---------- */
+.home-search-suggestions {
+  gap: 8px !important;
+  margin-top: 18px !important;
+}
+.home-search-suggestions .chip,
+.suggestion-chip,
+.suggestion-tag {
+  background: rgba(255, 255, 255, 0.05) !important;
+  border: 1px solid var(--border-subtle) !important;
+  color: var(--text-secondary) !important;
+  font-size: 0.78rem !important;
+  font-weight: 500 !important;
+  padding: 7px 15px !important;
+  border-radius: 999px !important;
+  transition: all 0.2s ease;
+}
+.home-search-suggestions .chip:hover,
+.suggestion-chip:hover,
+.suggestion-tag:hover {
+  border-color: rgba(245, 196, 81, 0.45) !important;
+  color: var(--green) !important;
+  background: rgba(245, 196, 81, 0.10) !important;
+  transform: translateY(-1px);
+}
+
+.filter-bar {
+  gap: 10px !important;
+  flex-wrap: wrap;
+  padding: 14px 18px;
+  margin-bottom: var(--section-gap) !important;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  backdrop-filter: blur(14px);
+  position: sticky;
+  top: calc(var(--header-h) + 12px);
+  z-index: 40;
+}
+.filter-chip {
+  background: rgba(255, 255, 255, 0.04) !important;
+  border: 1px solid var(--border-subtle) !important;
+  color: var(--text-secondary) !important;
+  border-radius: 999px !important;
+  font-family: var(--font-body) !important;
+  font-size: 0.82rem !important;
+  font-weight: 500 !important;
+  padding: 7px 16px !important;
+  transition: all 0.2s ease;
+}
+.filter-chip:hover {
+  background: rgba(255, 255, 255, 0.08) !important;
+  border-color: rgba(255, 255, 255, 0.18) !important;
+  color: var(--text-primary) !important;
+  transform: translateY(-1px);
+}
+.filter-chip.active {
+  background: linear-gradient(135deg, rgba(245, 196, 81, 0.18), rgba(217, 161, 46, 0.10)) !important;
+  border-color: rgba(245, 196, 81, 0.50) !important;
+  color: var(--green) !important;
+  font-weight: 600 !important;
+  box-shadow: 0 0 18px rgba(245, 196, 81, 0.16) !important;
+}
+
+/* ---------- 7. 海报墙网格：密度与呼吸感 ---------- */
+#posterWallGrid {
+  max-width: 1360px !important;
+  gap: 16px !important;
+  margin: 0 auto var(--section-gap) !important;
+}
+#posterWallGrid .poster-col {
+  gap: 16px !important;
+}
+#posterWallGrid .poster-col:nth-child(even) {
+  margin-top: 26px !important;
+}
+
+.poster-wall-card {
+  border-radius: var(--radius-md) !important;
+  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.32s ease !important;
+}
+.poster-wrap {
+  border-radius: var(--radius-md) !important;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45) !important;
+  outline: 1px solid rgba(255, 255, 255, 0.055);
+  outline-offset: -1px;
+  transition: box-shadow 0.32s ease;
+}
+.poster-wall-card:hover {
+  transform: translateY(-8px) !important;
+  box-shadow: 0 0 0 1px rgba(245, 196, 81, 0.30), 0 26px 56px rgba(0, 0, 0, 0.72), 0 0 44px rgba(245, 196, 81, 0.13) !important;
+}
+.poster-wall-card:hover .poster-wrap {
+  box-shadow: 0 0 0 1px rgba(245, 196, 81, 0.45), 0 22px 50px rgba(0, 0, 0, 0.7) !important;
+}
+.poster-wall-card:hover .poster-wrap img { transform: scale(1.07) !important; }
+
+/* 评分徽章 */
+.poster-rating {
+  background: rgba(6, 9, 15, 0.82) !important;
+  border: 1px solid rgba(245, 196, 81, 0.30) !important;
+  color: var(--green) !important;
+  border-radius: var(--radius-sm) !important;
+  padding: 4px 9px !important;
+  font-size: 0.7rem !important;
+  backdrop-filter: blur(10px);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
+}
+
+/* 收藏按钮：默认弱化，hover 才显形 */
+.poster-fav-btn {
+  opacity: 0 !important;
+  transform: translateY(-4px) scale(0.9);
+  transition: all 0.24s cubic-bezier(0.22, 1, 0.36, 1) !important;
+  background: rgba(6, 9, 15, 0.78) !important;
+  border-color: rgba(255, 255, 255, 0.16) !important;
+  backdrop-filter: blur(10px);
+}
+.poster-wall-card:hover .poster-fav-btn,
+.poster-fav-btn:focus-visible {
+  opacity: 1 !important;
+  transform: translateY(0) scale(1);
+}
+
+/* 遮罩层：hover 时提亮海报下的信息 */
+.poster-overlay {
+  background:
+    linear-gradient(180deg, rgba(3, 5, 10, 0.15) 0%, rgba(3, 5, 10, 0.55) 55%, rgba(3, 5, 10, 0.92) 100%) !important;
+  backdrop-filter: blur(1px);
+}
+.poster-overlay-text {
+  color: #fff !important;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.9);
+}
+
+/* ---------- 8. 标准卡片网格（搜索页等） ---------- */
+.card-grid {
+  gap: 20px !important;
+  max-width: 1360px;
+  margin: 0 auto var(--section-gap) !important;
+}
+.resource-card {
+  border-radius: var(--radius-lg) !important;
+  border: 1px solid var(--border-subtle) !important;
+  box-shadow: var(--shadow-card) !important;
+  transition: all 0.3s cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+.resource-card:hover {
+  transform: translateY(-6px) !important;
+  border-color: rgba(245, 196, 81, 0.32) !important;
+  box-shadow: var(--shadow-hover) !important;
+}
+.resource-card .card-poster { background: var(--bg-card) !important; }
+.resource-card .card-body { padding: 16px !important; }
+.resource-card .card-title {
+  color: var(--text-primary) !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.01em;
+  line-height: 1.4;
+}
+
+/* ---------- 9. 空态 / 加载态 ---------- */
+.empty-state {
+  padding: 72px 24px !important;
+  border-radius: var(--radius-xl) !important;
+  background: rgba(255, 255, 255, 0.022);
+  border: 1px solid var(--border-subtle);
+}
+.empty-title {
+  font-size: 1.3rem !important;
+  font-weight: 700 !important;
+  color: var(--text-primary) !important;
+  letter-spacing: -0.02em;
+}
+.empty-desc {
+  color: var(--text-muted) !important;
+  font-size: 0.95rem !important;
+}
+.empty-radar-wrap { opacity: 0.85; }
+
+.poster-skel {
+  background: linear-gradient(135deg, #0d1119 0%, #151b26 50%, #0d1119 100%) !important;
+  border-radius: var(--radius-md) !important;
+}
+
+/* ---------- 10. 页脚：可读性 ---------- */
+.site-footer-modern {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.022) 0%, transparent 40%) !important;
+  border-top: 1px solid var(--border-subtle) !important;
+  color: var(--text-secondary) !important;
+  font-size: 0.9rem !important;
+  padding: 56px 24px 40px !important;
+  margin-top: 0 !important;
+}
+.site-footer-modern h4,
+.site-footer-modern .footer-title {
+  color: var(--text-primary) !important;
+  font-size: 0.82rem !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.14em !important;
+  text-transform: uppercase;
+  color: var(--text-muted) !important;
+  margin-bottom: 16px !important;
+}
+.site-footer-modern a {
+  color: var(--text-secondary) !important;
+  font-size: 0.88rem !important;
+  transition: color 0.2s ease;
+  display: inline-block;
+  padding: 3px 0;
+}
+.site-footer-modern a:hover {
+  color: var(--green) !important;
+  transform: translateX(3px);
+}
+.site-footer-modern p {
+  color: var(--text-muted) !important;
+  font-size: 0.88rem !important;
+  line-height: 1.75;
+}
+
+/* ---------- 11. 焦点可见性（键盘可达） ---------- */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--green) !important;
+  outline-offset: 2px !important;
+  border-radius: var(--radius-sm);
+}
+.resource-card:focus-visible,
+.poster-wall-card:focus-visible {
+  outline: 2px solid var(--green) !important;
+  outline-offset: 3px !important;
+}
+
+/* ---------- 12. 响应式 ---------- */
+@media (max-width: 1200px) {
+  #posterWallGrid { gap: 13px !important; }
+  #posterWallGrid .poster-col { gap: 13px !important; }
+  #posterWallGrid .poster-col:nth-child(even) { margin-top: 20px !important; }
+  .card-grid { gap: 16px !important; }
+}
+
+@media (max-width: 768px) {
+  :root { --section-gap: 32px; --header-h: 58px; }
+
+  .archive-hero {
+    padding: 48px 18px 42px !important;
+  }
+  .home-search-title,
+  .brand-mark {
+    font-size: clamp(2.2rem, 11vw, 3rem) !important;
+  }
+  .archive-kicker {
+    font-size: 0.6rem !important;
+    letter-spacing: 0.2em !important;
+    padding: 4px 12px 4px 14px;
+    margin-bottom: 18px !important;
+  }
+  .home-search-box {
+    padding: 6px 6px 6px 14px !important;
+    border-radius: 20px !important;
+  }
+  .home-search-btn {
+    padding: 9px 18px !important;
+    font-size: 0.86rem !important;
+  }
+  .home-search-suggestions {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  /* 筛选栏吸顶在移动端改为常规流，避免占屏 */
+  .filter-bar {
+    position: static !important;
+    padding: 12px 14px;
+    margin-bottom: 28px !important;
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    scrollbar-width: none;
+  }
+  .filter-bar::-webkit-scrollbar { display: none; }
+  .filter-chip { white-space: nowrap; }
+
+  #posterWallGrid { gap: 9px !important; }
+  #posterWallGrid .poster-col { gap: 9px !important; }
+  #posterWallGrid .poster-col:nth-child(even) { margin-top: 14px !important; }
+
+  /* 移动端收藏按钮常显（无 hover） */
+  .poster-fav-btn { opacity: 1 !important; transform: none !important; }
+
+  .site-footer-modern { padding: 40px 18px 28px !important; }
+}
+
+@media (max-width: 480px) {
+  .card-grid { grid-template-columns: repeat(2, 1fr) !important; gap: 12px !important; }
+  .resource-card .card-body { padding: 12px !important; }
+}
+
+/* ---------- 13. 无障碍：降低动效 ---------- */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
+
+/* ---------- 14. 滚动条 ---------- */
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.13);
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+::-webkit-scrollbar-thumb:hover { background: rgba(245, 196, 81, 0.38); background-clip: padding-box; }
+
+/* ---------- 15. 公告栏分区 ---------- */
+.announcement-shell {
+  max-width: 1360px;
+  margin: 0 auto 20px;
+  padding: 0 24px;
+}
+.announcement-shell #announcementBanner {
+  background: linear-gradient(135deg, rgba(245, 196, 81, 0.10), rgba(245, 196, 81, 0.03)) !important;
+  border: 1px solid rgba(245, 196, 81, 0.24) !important;
+  border-radius: var(--radius-md) !important;
+  color: var(--text-secondary) !important;
+  backdrop-filter: blur(12px);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+}
+.announcement-shell #announcementBanner .close-btn,
+.announcement-shell #announcementBanner button {
+  color: var(--text-muted) !important;
+  transition: color 0.2s ease;
+}
+.announcement-shell #announcementBanner .close-btn:hover,
+.announcement-shell #announcementBanner button:hover { color: var(--green) !important; }
+
+/* ---------- 16. 主内容容器：统一左右边距 ---------- */
+.aurora-shell {
+  padding-left: 24px;
+  padding-right: 24px;
+}
+@media (max-width: 768px) {
+  .aurora-shell { padding-left: 16px; padding-right: 16px; }
+  .announcement-shell { padding: 0 16px; }
+}
+
+/* ---------- 17. 修正：卡片标题可读性（避免改版后标题弱化） ---------- */
+.poster-title {
+  font-size: 0.92rem !important;
+  font-weight: 600 !important;
+  color: #ffffff !important;
+  letter-spacing: -0.01em;
+  line-height: 1.35 !important;
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.75);
+}
+.poster-meta {
+  font-size: 0.75rem !important;
+  color: var(--text-secondary) !important;
+}
+.poster-overlay-title {
+  font-size: 0.86rem !important;
+  font-weight: 700 !important;
+  color: #fff !important;
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.95) !important;
+}
+
+/* 建议标签：保持轻量，不与 filter-chip 的 active 态混淆 */
+.suggestion-tag {
+  font-family: var(--font-body) !important;
+  font-size: 0.79rem !important;
+  letter-spacing: 0.01em !important;
+}
+
+/* 海报墙：列宽与间距重新配平，避免卡片过小 */
+#posterWallGrid {
+  max-width: 1320px !important;
+  gap: 15px !important;
+}
+#posterWallGrid .poster-col { gap: 15px !important; }
+
+/* ---------- 18. 修正：覆盖原 1200px 断点的过度收窄 ---------- */
+@media (min-width: 1201px) {
+  #posterWallGrid {
+    max-width: 1320px !important;
+    gap: 15px !important;
+  }
+  #posterWallGrid .poster-col { gap: 15px !important; }
+  #posterWallGrid .poster-col:nth-child(even) { margin-top: 26px !important; }
+}
+
+/* ---------- 19. 移动端修复：搜索框溢出 + 标签栏挤压 ---------- */
+@media (max-width: 768px) {
+  /* 搜索框：输入区弹性收缩，文字超长时省略而非撑破 */
+  .home-search-box {
+    display: flex !important;
+    align-items: center;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-height: 48px;
+  }
+  .home-search-box input,
+  .home-search-box .search-input,
+  .home-search-box > input:first-child {
+    min-width: 0 !important;
+    flex: 1 1 auto !important;
+    width: 100% !important;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-size: 0.92rem !important;
+    padding: 0 4px !important;
+  }
+  .home-search-btn {
+    flex: 0 0 auto !important;
+    white-space: nowrap;
+    padding: 9px 16px !important;
+    font-size: 0.82rem !important;
+    min-width: 64px;
+  }
+  /* 搜索按钮内的文字不换行 */
+  .home-search-btn span,
+  .home-search-btn svg { flex-shrink: 0; }
+
+  /* 建议标签：横向可滚动单行，避免换行破坏结构 */
+  .home-search-suggestions {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    justify-content: flex-start !important;
+    padding: 2px 0 6px;
+    margin-top: 16px !important;
+  }
+  .home-search-suggestions::-webkit-scrollbar { display: none; }
+  .home-search-suggestions .chip,
+  .home-search-suggestions .suggestion-tag,
+  .home-search-suggestions .suggestion-chip {
+    flex: 0 0 auto !important;
+    white-space: nowrap;
+    font-size: 0.76rem !important;
+    padding: 6px 13px !important;
+  }
+}
+
+/* ---------- 20. 页脚：提升对比度至 WCAG AA + 层次过渡 ---------- */
+.site-footer-modern {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0.018) 30%, rgba(3, 5, 10, 0) 100%) !important;
+  border-top: 1px solid rgba(255, 255, 255, 0.13) !important;
+  position: relative;
+}
+/* 顶部渐隐过渡带：承接海报墙，避免明暗断崖 */
+.site-footer-modern::before {
+  content: '';
+  position: absolute;
+  left: 0; right: 0; top: -120px;
+  height: 120px;
+  background: linear-gradient(180deg, rgba(3, 5, 10, 0) 0%, rgba(4, 6, 11, 0.75) 70%, rgba(4, 6, 11, 0.95) 100%);
+  pointer-events: none;
+}
+.site-footer-modern > * { position: relative; z-index: 1; }
+
+.site-footer-modern h4,
+.site-footer-modern .footer-title {
+  color: #e8edf5 !important;
+  font-size: 0.82rem !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.14em !important;
+  margin-bottom: 16px !important;
+}
+.site-footer-modern a {
+  color: #b6c0cf !important;      /* 对比度约 8:1 */
+  font-size: 0.88rem !important;
+  font-weight: 450;
+}
+.site-footer-modern a:hover { color: var(--green) !important; }
+.site-footer-modern p {
+  color: #8f99a9 !important;      /* 对比度约 5.5:1 */
+  font-size: 0.88rem !important;
+  line-height: 1.75;
+}
+.site-footer-modern .footer-logo,
+.site-footer-modern .brand-name { color: #f2f5f9 !important; }
+
+/* ---------- 21. 内容区尾部与页脚之间的衔接 ---------- */
+#posterWallGrid {
+  margin-bottom: 80px !important;
+}
+
+/* ---------- 22. 页脚层级强化：栏目标题用金色+分隔线，与链接拉开 ---------- */
+.site-footer-modern h4,
+.site-footer-modern .footer-title {
+  color: var(--green) !important;
+  position: relative;
+  padding-bottom: 11px !important;
+  margin-bottom: 18px !important;
+}
+.site-footer-modern h4::after,
+.site-footer-modern .footer-title::after {
+  content: '';
+  position: absolute;
+  left: 0; bottom: 0;
+  width: 28px;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--green), transparent);
+}
+.site-footer-modern a {
+  color: #9ba6b7 !important;
+  font-weight: 400;
+}
+.site-footer-modern a:hover {
+  color: var(--green) !important;
+  transform: translateX(3px);
+}

@@ -1,0 +1,80 @@
+/* ============================================
+   v20261125: Aurora Cinema — 子页面令牌同步层
+   目标：将 login / profile / admin 的强调色与背景
+        统一到首页的「黑金」设计体系，消除页面间视觉割裂
+   仅覆盖设计令牌与基础背景，不改动各页组件布局
+   ============================================ */
+
+:root {
+  /* 统一背景分层（与首页同源） */
+  --bg: #05070c;
+  --bg-deep: #020306;
+
+  /* 统一强调色：琥珀金（主） + 冷青（次级信息态） */
+  --teal: #f5c451;
+  --teal-hover: #f7d477;
+  --teal-glow: rgba(245, 196, 81, 0.30);
+  --green: #f5c451;
+  --green-dim: #d9a12e;
+  --green-glow: rgba(245, 196, 81, 0.30);
+  --blue: #f5c451;
+  --cyan: #5fd4d4;
+  --cyan-glow: rgba(95, 212, 212, 0.22);
+
+  /* 统一文本层级 */
+  --ink-primary: #f2f5f9;
+  --ink-secondary: #a8b2c1;
+  --ink-muted: #6f7a8c;
+
+  /* 统一描边 */
+  --card-bg: rgba(255, 255, 255, 0.045);
+  --card-border: rgba(255, 255, 255, 0.10);
+  --input-bg: rgba(255, 255, 255, 0.045);
+  --input-border: rgba(255, 255, 255, 0.12);
+}
+
+/* 背景：分层渐层，避免死黑 */
+body {
+  background:
+    radial-gradient(ellipse 120% 60% at 50% -10%, rgba(95, 212, 212, 0.05) 0%, transparent 55%),
+    radial-gradient(ellipse 100% 50% at 8% 0%, rgba(245, 196, 81, 0.04) 0%, transparent 50%),
+    linear-gradient(180deg, #05070c 0%, #04060a 50%, #03050a 100%) !important;
+  background-attachment: fixed !important;
+}
+
+/* 焦点可见性：全站统一金色焦点环 */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--green) !important;
+  outline-offset: 2px !important;
+  border-radius: 8px;
+}
+
+::selection {
+  background: rgba(245, 196, 81, 0.32);
+  color: #fff;
+}
+
+/* 滚动条统一 */
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.13);
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+::-webkit-scrollbar-thumb:hover { background: rgba(245, 196, 81, 0.38); background-clip: padding-box; }
+
+/* 降低动效偏好 */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}

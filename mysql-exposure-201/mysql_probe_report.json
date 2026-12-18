@@ -1,0 +1,56 @@
+{
+  "target": "192.168.0.201:3306",
+  "probe_time_utc": "2026-09-22 05:54:21Z",
+  "reverse_dns": "herror(1, 'Unknown host')",
+  "greeting": {
+    "protocol_version": 10,
+    "server_version": "5.5.5-10.11.18-MariaDB-0+deb12u1",
+    "connection_id": 3765,
+    "capabilities_hex": "0x81fff7fe",
+    "capabilities_set": [
+      "CLIENT_FOUND_ROWS",
+      "CLIENT_LONG_FLAG",
+      "CLIENT_CONNECT_WITH_DB",
+      "CLIENT_COMPRESS",
+      "CLIENT_ODBC",
+      "CLIENT_LOCAL_FILES",
+      "CLIENT_IGNORE_SPACE",
+      "CLIENT_PROTOCOL_41",
+      "CLIENT_INTERACTIVE",
+      "CLIENT_IGNORE_SIGPIPE",
+      "CLIENT_TRANSACTIONS",
+      "CLIENT_SECURE_CONNECTION",
+      "CLIENT_MULTI_STATEMENTS",
+      "CLIENT_MULTI_RESULTS",
+      "CLIENT_PS_MULTI_RESULTS",
+      "CLIENT_PLUGIN_AUTH",
+      "CLIENT_CONNECT_ATTRS",
+      "CLIENT_PLUGIN_AUTH_LENENC_CLIENT_DATA",
+      "CLIENT_CAN_HANDLE_EXPIRED_PASSWORDS",
+      "CLIENT_SESSION_TRACK",
+      "CLIENT_DEPRECATE_EOF",
+      "CLIENT_REMEMBER_OPTIONS"
+    ],
+    "server_charset_id": 45,
+    "status_flags": 2,
+    "auth_plugin_name": "mysql_native_password",
+    "auth_plugin_data_len_field": 21,
+    "salt_bytes": 20,
+    "greeting_len": 100
+  },
+  "auth_probe": {
+    "note": "ONE probe: fabricated username 'exposure_probe_zz9' + empty password; cannot log in; no real credentials tried",
+    "packets": [
+      {
+        "seq": 2,
+        "type": "ERR",
+        "error_code": 1045,
+        "message": "Access denied for user 'exposure_probe_zz9'@'192.168.0.202' (using password: NO)"
+      }
+    ]
+  },
+  "tls": {
+    "tls_established": false,
+    "error": "SSLError(1, '[SSL: WRONG_VERSION_NUMBER] wrong version number (_ssl.c:992)')"
+  }
+}
