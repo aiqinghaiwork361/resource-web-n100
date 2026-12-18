@@ -186,3 +186,13 @@
 
 - 当前入口文件经本轮迁移为 7,537 行（以该分支实际文件计）；本次搜索历史从入口迁出约 43 行，用户搜索历史的 SQL 已下沉到 Repository，展示格式由 Service 处理。
 - 首轮 CI 发现 Repository 参数化 LIMIT 与旧 SQL 参数契约不一致；已恢复固定 `LIMIT 30`，并增加查询上限断言。修复后的完整 CI 结果待确认。
+
+## 13. 第九阶段：用户账户 Repository / Service 分层
+
+- 新增 `repositories/user_accounts.py`：集中用户列表分页/筛选与统计、角色查询、用户字段更新、创建/删除、GitHub 绑定、个人资料和密码持久化。Repository 负责 SQL、事务提交和连接归还；动态更新字段采用白名单，避免把请求字段直接拼入 SQL。
+- 新增 `services/user_account_service.py`：承接管理员/超管之间的账户操作边界、禁止自我提权/自我禁用/自我删除、超管角色限制、Telegram ID 校验、密码长度与旧密码验证、个人资料字段长度等业务规则。
+- `app.py` 中用户管理和个人资料 API 改为调用 Service；保留现有 URL、HTTP 方法、endpoint、响应字段、管理员装饰器、个人资料/密码/GitHub 自助解绑接口的 CSRF 豁免行为。
+- Repository 通过注入 DictCursor 与连接工厂工作，不依赖 Flask request/session；Service 通过函数注入角色规范化与密码哈希/验证策略。
+- 新增 `tests/test_user_account_layers.py`，覆盖 Repository SQL 白名单、连接关闭/提交，以及普通管理员与超管权限矩阵、自身角色修改限制、密码校验与个人资料长度。
+- GitHub Actions 已增加该层测试步骤。当前仍需以最新分支 head 对应的 CI 结果确认全部测试通过。
+- 本阶段只完成用户账户管理与自助资料/密码相关的分层；登录注册、GitHub/Telegram OAuth 身份生命周期与认证失败限流仍在 `app.py`，资源管理读写仍待建立独立 Repository / Service，尚未完成账户/认证/资源域整体重构。
