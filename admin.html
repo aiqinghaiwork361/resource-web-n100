@@ -490,9 +490,9 @@
 
 <div class="toast-container" id="toastContainer"></div>
 
+<script src="/static/admin-utils.js?v=1"></script>
 <script>
-const esc = s => { if(!s)return ''; const div=document.createElement('div'); div.textContent=String(s); return div.innerHTML; };
-const fmtN = n => Number(n||0).toLocaleString();
+const { esc, fmtN, getSourceColor } = window.AdminUtils;
 
 async function api(u,m='GET',d=null){
   const csrf=await(await fetch('/api/csrf-token')).json();
@@ -627,10 +627,6 @@ function renderPieList(id,data,useSourceColor){
   }).join('');
 }
 
-function getSourceColor(source){
-  const colors={quark:'#e4a853',aliyun:'#58a6ff',baidu:'#3fb950',xunlei:'#f85149',tianyi:'#bc8cff','115':'#ff7b72',uc:'#79c0ff',pikpak:'#d2a8ff',guangya:'#2dd4bf',magnet:'#c084fc',thunder:'#22d3ee','123':'#fb923c',yidong:'#4ade80'};
-  return colors[source]||'var(--text-muted)';
-}
 
 // 资源管理
 let resPage=1,resTotal=0,resSelected=new Set();
