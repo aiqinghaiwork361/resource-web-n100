@@ -102,3 +102,34 @@
 
 - 前端首批脚本拆分：新增 `static/resource-utils.js`，迁出 `cleanTitle`、`sourceKey`、`getSourceColor`、`detectSource`、`getSourceName` 五个无 DOM 依赖函数；`index.html` 在主控制器脚本之前同步加载它们，保留全局函数名以兼容现有调用点。
 - 本次从首页主内联脚本迁出约 3.1 KB 逻辑；GitHub Actions 增加 `node --check` 语法检查。尚未完成浏览器交互和移动端视觉回归。
+
+
+## 8. 第四阶段：前后台模块边界、系统路由与设置数据层
+
+本轮继续在独立重构分支落地了以下代码迁移：
+
+### 前端模块
+- 新增 `static/admin-utils.js`，将后台 HTML 转义、数字格式化、来源颜色映射收敛到 `window.AdminUtils`；`admin.html` 通过独立脚本加载，并以解构别名维持旧调用点。
+- 新增 `static/admin-api.js`，将后台统一 API 请求器迁出内联脚本，收敛到 `window.AdminApi.api`；`admin.html` 保留 `api` 局部别名，现有页面业务函数不需要改调用方式。
+- 新增 Node 测试覆盖 HTML 转义、数字格式化、来源颜色、CSRF Header、写请求 body 和 401 跳转。
+- 前台已有 `static/resource-utils.js`；前后台现在都开始形成独立静态脚本模块，但大部分页面控制器、DOM 渲染和事件绑定仍在 HTML 内联脚本中，尚未完成整体模块化。
+
+### Flask 路由
+- 新增 `routes/public_pages.py`，将 `/terms` 与 `/disclaimer` 从 `app.py` 迁出，保留两个 URL、endpoint 名称与静态文件响应。
+- 新增 `routes/system.py`，将 `/api/csrf-token` 与 `/api/health` 迁出；通过依赖注入传入数据库连接工厂和 CSRF token 生成器，保持原路径与响应字段。
+- 健康检查现在在 finally 中归还数据库连接，避免查询异常时连接未关闭。
+- 新增 Flask test-client 测试覆盖 public pages、CSRF token 和 health API；另有 AST 合约测试锁定后台设置路由、后台页面权限与积分调整接口的 admin/CSRF 装饰器。
+- 目前只迁移了低耦合公共/系统路由；Telegram、用户、资源、导入、死链和后台管理路由仍待按业务域迁移，不能视为路由拆分完成。
+
+### Repository / Service
+- 新增 `repositories/settings.py`：封装 settings 表的 SQL 读取与连接归还。
+- 新增 `services/settings_service.py`：封装环境变量优先、数据库兜底、默认值与 TMDB Key 必填规则。
+- `app.py` 的 `_get_setting` 和 `_get_tmdb_api_key` 保留原函数签名，内部委托 SettingsService，兼容已有调用点。
+- 新增单元测试覆盖环境变量优先级、数据库 fallback、异常降级、连接关闭与 TMDB Key 缺失。
+
+### 当前边界与验证
+- 本轮没有迁移数据库 schema，也没有连接生产 MySQL/Redis。
+- API 路由安全合约测试目前验证源码中的路径、HTTP 方法和关键装饰器；系统端点及公共页面使用 Flask test-client 实际调用。
+- 新增 CI 步骤：settings repository/service、public page routes、system API routes、API route security contracts、admin JS utility/API client 的 Node 测试与语法检查。
+- 最新一轮 GitHub Actions 在本次记录时仍处于 pending/queued，需以最终 run conclusion 为准；不得将已提交测试误报为通过。
+- `app.py` 当前约 7,816 行，较 8,016 行基线减少约 200 行；这主要来自小型基础模块迁出，不代表主体业务已模块化。
