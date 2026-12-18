@@ -134,3 +134,23 @@
 - 新增 CI 步骤：settings repository/service、public page routes、system API routes、API route security contracts、admin JS utility/API client/dashboard 的 Node 测试与语法检查；测试依赖安装 Flask 与 bcrypt。
 - 最新已完成的 GitHub Actions run #65（head `42e351df51e41c10a655d80e0b0283436f641370`）成功；Python 安全/数据库/设置/路由测试、前端 JS 语法检查与 Node 行为测试全部通过。该 run 覆盖本节所述模块与路由迁移。后续若再提交代码，仍需以新 head SHA 的 CI 结果为准。
 - `app.py` 当前约 7,798 行，较 8,016 行基线减少约 218 行；这主要来自基础函数与低耦合页面/系统路由迁出，不代表主体业务已模块化。
+
+
+## 9. 第五阶段：用户收藏功能模块与媒体路由拆分
+
+### 前端用户功能
+- 新增 `static/favorites-feature.js`，从首页内联脚本迁出约 7.2 KB 的收藏/追看功能，包括个人中心收藏列表、取消收藏、CSRF token 获取、资源收藏切换、TMDB 追看切换及状态回填。
+- 通过 `FavoritesFeature.create({ handleFavoriteBlocked, showToast })` 注入页面交互依赖；`index.html` 保留原有全局函数名，既有 onclick 和页面控制器调用方式不变。
+- Node 测试覆盖模块导出契约与 CSRF token 缓存行为；CI 增加模块语法检查和行为测试。
+
+### Flask 媒体路由
+- 新增 `routes/media.py`，将 `/api/img_proxy` 和进程内图片缓存实现从 `app.py` 迁出。
+- 通过依赖注入传入 Redis 工厂与 SSRF URL 校验器，支持测试时注入 HTTP 客户端。
+- 保留原 URL、endpoint 名称、L1 内存/L2 Redis/L3 回源缓存、ETag、缓存头、图片 Content-Type 检查及禁止重定向策略。
+- 新增 Flask test-client 回归测试，覆盖缺少 URL、SSRF 拒绝不触发 Redis/回源，以及上游重定向拒绝。
+
+### 尚未完成
+- 首页主控制器仍有大量搜索、资源卡片、分页、分类、推荐和弹窗逻辑内联；本轮只迁移收藏/追看边界。
+- 后台页面仍有大量业务控制器内联；仪表盘已抽离，但用户、资源、导入、死链、设置等模块仍待迁移。
+- Flask 的认证、用户、资源、导入、后台管理业务路由仍有大量留在 `app.py`；媒体路由迁移只是低耦合业务域的第一步。
+- 尚未完成完整浏览器端交互测试，也未连接生产数据库或 N100/N200 设备做端到端验收。
