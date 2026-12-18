@@ -30,6 +30,7 @@ from security.authz import (
 from security.passwords import hash_password, verify_password
 from security.url_validation import img_proxy_url_ok as _img_proxy_url_ok
 from utils.json_serialization import json_default as _json_default
+from utils.cache_keys import make_cache_key as _make_cache_key
 
 from flask_wtf.csrf import CSRFProtect, generate_csrf
 
@@ -49,18 +50,6 @@ def get_redis():
             socket_connect_timeout=2,
         )
     return _redis_client
-
-def _make_cache_key(*args):
-    """生成 Redis 缓存 key，保留第一个参数作为可扫描的前缀。
-
-    例如 _make_cache_key("resources", q, page) → res_web:resources:<md5>
-    前缀化后 _invalidate_resource_cache 才能用 scan_iter("res_web:resources:*")
-    精确清掉对应缓存（旧版本 key 无前缀，失效逻辑形同虚设）。
-    """
-    raw = "|".join(str(a) for a in args)
-    prefix = str(args[0]) if args else "k"
-    return f"res_web:{prefix}:" + hashlib.md5(raw.encode()).hexdigest()
-
 
 def _invalidate_resource_cache():
     """导入/删除资源后清缓存：resources 列表 + stats/keywords/hot_searches 统计缓存"""
