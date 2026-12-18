@@ -21,6 +21,14 @@ import json
 import bcrypt
 import hashlib
 
+from security.authz import (
+    normalize_role as _norm_role,
+    is_superadmin_role as _is_superadmin_role,
+    is_staff_role as _is_staff_role,
+    is_admin_role as _is_admin_role,
+)
+from security.passwords import hash_password, verify_password
+
 from flask_wtf.csrf import CSRFProtect, generate_csrf
 
 # ==================== Redis 缓存 ====================
@@ -89,26 +97,7 @@ def _invalidate_resource_cache():
     except Exception:
         pass
 
-# ==================== 密码哈希工具（bcrypt） ====================
-def hash_password(password: str) -> str:
-    """使用 bcrypt 对密码进行哈希"""
-    return bcrypt.hashpw(password.encode('utf-8'), bcrypt.gensalt()).decode('utf-8')
-
-def verify_password(password: str, stored_hash: str) -> bool:
-    """验证密码，兼容旧版 SHA256 哈希（迁移期）"""
-    if not stored_hash:
-        return False
-    # 新格式：bcrypt 哈希以 $2b$ 开头
-    if stored_hash.startswith('$2b$') or stored_hash.startswith('$2a$'):
-        return bcrypt.checkpw(password.encode('utf-8'), stored_hash.encode('utf-8'))
-    # 旧格式：SHA256 hex（64位十六进制字符串）
-    if len(stored_hash) == 64 and all(c in '0123456789abcdef' for c in stored_hash.lower()):
-        old_hash = hashlib.sha256(password.encode()).hexdigest()
-        if old_hash == stored_hash:
-            # 验证成功，自动迁移到 bcrypt
-            return True
-        return False
-    return False
+# Password primitives are implemented in security/passwords.py.
 
 app = Flask(__name__)
 # secret_key 在 _get_setting() 定义后设置（见下方）
@@ -684,27 +673,7 @@ def admin_required(f):
     return decorated
 
 
-def _norm_role(role) -> str:
-    r = str(role or "").strip().lower()
-    if r in ("superadmin", "super", "root"):
-        return "superadmin"
-    if r == "admin":
-        return "admin"
-    return "user"
-
-
-def _is_superadmin_role(role) -> bool:
-    return _norm_role(role) == "superadmin"
-
-
-def _is_staff_role(role) -> bool:
-    """能进后台：管理员 + 超管"""
-    return _norm_role(role) in ("admin", "superadmin")
-
-
-def _is_admin_role(role) -> bool:
-    """普通管理员（不含超管）"""
-    return _norm_role(role) == "admin"
+# Role policy is implemented in security/authz.py.
 
 
 def _grant_session(user, touch_login=True):
