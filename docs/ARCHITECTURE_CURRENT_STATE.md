@@ -164,3 +164,6 @@
 - 新增 `tests/test_favorites_routes.py`，以 Flask test-client 验证列表响应、时间序列化、缺少 resource_id 的 400、用户维度删除条件、写入 commit 与数据库连接归还。
 - GitHub Actions 增加该路由测试步骤。该测试尚待最新工作流执行确认。
 - 本次只迁移资源收藏 API；TMDB watchlist 仍留在 `app.py`，Repository/Service 数据访问层尚未建立，不能把收藏业务整体宣称为完成。
+
+
+- 本次收藏 API 迁移提交后的 `app.py` 为 7,705 行（以 GitHub 分支文件当前版本计）；本次删除旧入口路由定义约 45 行，模块与测试分别落在 `routes/favorites.py`、`tests/test_favorites_routes.py`。
