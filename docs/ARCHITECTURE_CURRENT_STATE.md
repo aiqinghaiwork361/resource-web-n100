@@ -132,5 +132,5 @@
 - 本轮没有迁移数据库 schema，也没有连接生产 MySQL/Redis。
 - API 路由安全合约测试目前验证源码中的路径、HTTP 方法和关键装饰器；系统端点及公共页面使用 Flask test-client 实际调用。
 - 新增 CI 步骤：settings repository/service、public page routes、system API routes、API route security contracts、admin JS utility/API client/dashboard 的 Node 测试与语法检查；测试依赖安装 Flask 与 bcrypt。
-- 多次连续提交触发 GitHub Actions concurrency 自动取消旧 run；最近观察到的 run 处于 cancelled，尚未取得覆盖全部最新提交的成功结果。需要等最新 head SHA 的 run 完成后再判断。
+- 最新已完成的 GitHub Actions run #65（head `42e351df51e41c10a655d80e0b0283436f641370`）成功；Python 安全/数据库/设置/路由测试、前端 JS 语法检查与 Node 行为测试全部通过。该 run 覆盖本节所述模块与路由迁移。后续若再提交代码，仍需以新 head SHA 的 CI 结果为准。
 - `app.py` 当前约 7,798 行，较 8,016 行基线减少约 218 行；这主要来自基础函数与低耦合页面/系统路由迁出，不代表主体业务已模块化。
