@@ -25,4 +25,4 @@ jobs:
       - name: Install test dependency
         run: python -m pip install --upgrade pip bcrypt
       - name: Run isolated security tests
-        run: python -m unittest tests.test_security_modules -v
+        run: python -m unittest discover -s tests -p 'test_security_modules.py' -v
