@@ -66,3 +66,15 @@
 - 前台 `index.html` 与后台 `admin.html` 引入该样式表。
 - 本次只做视觉层接入，不修改业务 API、数据库结构或登录逻辑。
 - 样式需在真实桌面/移动端页面上复核；当前尚未执行浏览器视觉回归。
+
+## 6. 第二阶段：安全基础模块抽离
+
+已在本分支完成一项真实的后端模块化迁移：
+
+- 新增 `security/authz.py`：集中角色归一化与 staff/admin/superadmin 判定。
+- 新增 `security/passwords.py`：集中 bcrypt 哈希与旧 SHA256 校验。
+- `app.py` 改为从 security 包导入这些函数，保留原有 `hash_password`、`verify_password`、`_norm_role` 等模块级名称，兼容现有调用方。
+- 新增 `tests/test_security_modules.py`：直接测试纯安全模块，不需要导入 Flask 单体入口。
+- 旧 SHA256 校验只负责验证；成功后的 bcrypt 重哈希持久化仍需在认证服务中实现，不能把“验证兼容”误称为“已自动迁移”。
+
+此步骤刻意不移动路由和会话逻辑，以避免破坏 Flask 装饰器、session、CSRF 和现有 URL 契约。下一批迁移将先抽离无 request/session 依赖的配置、验证和数据访问组件。
