@@ -4,7 +4,7 @@ class UserActivityService:
         self._repository = repository
 
     def list_search_history(self, user_id):
-        items = self._repository.list_grouped(user_id, limit=30)
+        items = self._repository.list_grouped(user_id)
         for item in items:
             item["last_at"] = str(item["last_at"]) if item.get("last_at") else ""
         return items
