@@ -23,7 +23,11 @@ def img_proxy_url_ok(url):
         return False, "scheme"
     if parts.username or parts.password:
         return False, "userinfo"
-    host = (parts.hostname or "").lower()
+    try:
+        host = (parts.hostname or "").lower()
+        port = parts.port or 443
+    except ValueError:
+        return False, "unparsable"
     if not host:
         return False, "no-host"
     if not any(host == domain or host.endswith("." + domain)
@@ -31,7 +35,7 @@ def img_proxy_url_ok(url):
         return False, "host"
     try:
         infos = socket.getaddrinfo(
-            host, parts.port or 443, proto=socket.IPPROTO_TCP
+            host, port, proto=socket.IPPROTO_TCP
         )
     except OSError:
         return False, "dns"
