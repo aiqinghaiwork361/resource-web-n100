@@ -2,7 +2,7 @@
 import os
 
 
-def build_database_pool(environ=None):
+def build_database_pool(environ=None, pool_factory=None, driver=None):
     """Return (connection_config, pool) using the application environment.
 
     Pool sizing and session initialization intentionally match the legacy app
@@ -10,9 +10,10 @@ def build_database_pool(environ=None):
     Imports are local to keep importing this module lightweight for tooling.
     """
     env = os.environ if environ is None else environ
-    import pymysql
-    import pymysql.cursors
-    from dbutils.pooled_db import PooledDB
+    if driver is None:
+        import pymysql as driver
+    if pool_factory is None:
+        from dbutils.pooled_db import PooledDB as pool_factory
 
     config = {
         "host": env.get("DB_HOST", "172.23.0.2"),
@@ -21,13 +22,13 @@ def build_database_pool(environ=None):
         "password": env.get("DB_PASSWORD"),
         "database": env.get("DB_NAME", "pan_resource"),
         "charset": "utf8mb4",
-        "cursorclass": pymysql.cursors.DictCursor,
+        "cursorclass": driver.cursors.DictCursor,
         "connect_timeout": 10,
         "read_timeout": 30,
         "write_timeout": 30,
     }
-    pool = PooledDB(
-        creator=pymysql,
+    pool = pool_factory(
+        creator=driver,
         maxconnections=30,
         mincached=3,
         maxcached=8,
