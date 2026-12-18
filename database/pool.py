@@ -12,6 +12,7 @@ def build_database_pool(environ=None, pool_factory=None, driver=None):
     env = os.environ if environ is None else environ
     if driver is None:
         import pymysql as driver
+        import pymysql.cursors  # ensure DictCursor is loaded on the driver module
     if pool_factory is None:
         from dbutils.pooled_db import PooledDB as pool_factory
 
