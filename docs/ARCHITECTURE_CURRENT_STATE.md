@@ -174,3 +174,12 @@
 - 保留原路径、endpoint、用户隔离条件、字段截断/校验、upsert 行为和 `csrf.exempt` 写请求策略；门禁装饰器仍然保留。
 - 新增追看清单测试，覆盖 TMDB ID 校验、写入字段、媒体类型隔离删除及连接关闭。与资源收藏路由共用同一 CI 测试文件。
 - 本次未迁移 watchlist Repository/Service，也未改变数据库 schema；表初始化失败仍按旧逻辑继续请求流程，需后续改进为可观测且可控的 schema migration。
+
+
+## 12. 第八阶段：用户搜索历史 Repository / Service 分层
+
+- 将 `GET/POST/DELETE /api/search_history` 从 `app.py` 迁入 `routes/user_activity.py`，保留原 endpoint、匿名访问响应、登录要求、CSRF 豁免及用户 ID 条件。
+- 新增 `repositories/search_history.py`，集中处理按用户聚合查询、写入和清空 SQL；所有数据库连接均在 finally 中归还。
+- 新增 `services/user_activity_service.py`，处理最近搜索记录的展示格式，并将路由层与 SQL 解耦。
+- 应用入口显式构造 Repository / Service 并注入路由；测试通过 Flask test-client 调用真实路由，并使用伪数据库验证用户隔离、提交、时间格式和连接关闭。
+- 该模块只覆盖用户搜索历史；搜索日志收集、点击统计、用户资料和账户认证尚未迁移。
