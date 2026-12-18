@@ -582,6 +582,17 @@ def login_required(f):
     return decorated
 
 
+from repositories.authentication import AuthenticationRepository
+from services.authentication_service import AuthenticationService
+
+_authentication_service = AuthenticationService(
+    AuthenticationRepository(get_db),
+    verify_password=verify_password,
+    hash_password=hash_password,
+    logger=app.logger,
+)
+
+
 @app.route("/login", methods=["GET", "POST"])
 def login_page():
     if request.method == "POST":
@@ -595,37 +606,12 @@ def login_page():
             return jsonify({"ok": False, "error": f"登录尝试过多，请{remaining}秒后再试"}), 429
         if not username or not password:
             return jsonify({"ok": False, "error": "请输入用户名和密码"}), 401
-        db = get_db()
-        try:
-            cur = db.cursor()
-            cur.execute("SELECT id, username, role, status, password, telegram_id FROM users WHERE username=%s OR email=%s LIMIT 1", (username, username.lower()))
-            user = cur.fetchone()
-        finally:
-            db.close()
-        if not user:
-            record_login_failure(client_ip)
-            return jsonify({"ok": False, "error": "用户名或密码错误"}), 401
-        if user["status"] != 1:
-            return jsonify({"ok": False, "error": "账号已被禁用"}), 401
-        # 验证密码（兼容旧版 SHA256，验证成功后自动迁移到 bcrypt）
-        stored_pw = user.get("password", "")
-        if not verify_password(password, stored_pw):
-            record_login_failure(client_ip)
-            return jsonify({"ok": False, "error": "用户名或密码错误"}), 401
-        # 密码验证成功。若仍是旧 SHA256 格式，此时才迁移到 bcrypt。
-        # 注意: 迁移必须放在验证成功分支。此前误放在 `if not verify_password(...)`
-        # 分支内，导致密码【错误】时用攻击者输入的密码覆写数据库，
-        # 攻击者两次请求即可接管任意 SHA256 账号。
-        if stored_pw and not stored_pw.startswith('$2b$') and not stored_pw.startswith('$2a$'):
-            new_hash = hash_password(password)
-            db2 = get_db()
-            try:
-                db2.cursor().execute("UPDATE users SET password=%s WHERE id=%s", (new_hash, user["id"]))
-                db2.commit()
-            except Exception as e:
-                app.logger.warning("bcrypt 迁移失败 user_id=%s: %s", user["id"], e)
-            finally:
-                db2.close()
+        user, auth_error = _authentication_service.authenticate_password(username, password)
+        if auth_error:
+            message, status_code = auth_error
+            if message == "用户名或密码错误":
+                record_login_failure(client_ip)
+            return jsonify({"ok": False, "error": message}), status_code
         # TG 超管名单对上则升为 superadmin（密码登录也会生效）
         if user.get("telegram_id"):
             db3 = get_db()
@@ -650,12 +636,7 @@ def login_page():
         session.modified = True
         reset_login_failures(client_ip)
         # 更新最后登录时间
-        db2 = get_db()
-        try:
-            db2.cursor().execute("UPDATE users SET last_login=NOW() WHERE id=%s", (user["id"],))
-            db2.commit()
-        finally:
-            db2.close()
+        _authentication_service.record_login(user["id"])
         if request.is_json:
             next_url = _safe_next_url(
                 (data.get("next") if isinstance(data, dict) else None)
