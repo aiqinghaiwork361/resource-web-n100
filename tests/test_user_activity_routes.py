@@ -66,6 +66,7 @@ class UserActivityRouteTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.get_json()["items"][0]["last_at"], "2026-12-18 10:30:00")
         self.assertEqual(self.db.cur.calls[0][1], (17,))
+        self.assertIn("LIMIT 30", self.db.cur.calls[0][0])
         self.assertTrue(self.db.closed)
 
     def test_add_preserves_legacy_anonymous_and_empty_behavior(self):
