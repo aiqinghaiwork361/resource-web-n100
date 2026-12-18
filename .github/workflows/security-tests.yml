@@ -45,6 +45,6 @@ jobs:
       - name: Run API route security contract tests
         run: python -m unittest discover -s tests -p 'test_api_route_contracts.py' -v
       - name: Check frontend utility syntax
-        run: node --check static/resource-utils.js && node --check static/admin-utils.js && node --check static/admin-api.js && node --check static/admin-dashboard.js
+        run: node --check static/resource-utils.js && node --check static/admin-utils.js && node --check static/admin-api.js && node --check static/admin-dashboard.js && node --check static/favorites-feature.js
       - name: Run frontend utility tests
-        run: node --test tests/test_admin_utils.cjs tests/test_admin_api.cjs tests/test_admin_dashboard.cjs
+        run: node --test tests/test_admin_utils.cjs tests/test_admin_api.cjs tests/test_admin_dashboard.cjs tests/test_favorites_feature.cjs
