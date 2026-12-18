@@ -28,3 +28,5 @@ jobs:
         run: python -m unittest discover -s tests -p 'test_security_modules.py' -v
       - name: Run database pool tests
         run: python -m unittest discover -s tests -p 'test_database_pool.py' -v
+      - name: Run JSON serialization tests
+        run: python -m unittest discover -s tests -p 'test_json_serialization.py' -v
