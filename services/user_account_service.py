@@ -16,6 +16,8 @@ class UserAccountService:
             result = self.repository.list_users(
                 include_privileged=actor_is_superadmin, query=query, role=role,
                 limit=per_page, offset=(page - 1) * per_page)
+            for item in result["items"]:
+                item["role"] = self.normalize_role(item.get("role"))
             result["me"] = {"user_id": actor_id, "is_superadmin": actor_is_superadmin,
                             "role": current_role}
             result["session_user"] = {"role": current_role, "username": me.get("username")}
@@ -23,6 +25,8 @@ class UserAccountService:
         result = self.repository.list_users(
             include_privileged=actor_is_superadmin, query=query, role=role,
             limit=per_page, offset=(page - 1) * per_page)
+        for item in result["items"]:
+            item["role"] = self.normalize_role(item.get("role"))
         result["me"] = {"user_id": actor_id, "is_superadmin": actor_is_superadmin,
                         "role": "superadmin" if actor_is_superadmin else "admin"}
         result["session_user"] = None
