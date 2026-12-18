@@ -196,3 +196,14 @@
 - 新增 `tests/test_user_account_layers.py`，覆盖 Repository SQL 白名单、连接关闭/提交，以及普通管理员与超管权限矩阵、自身角色修改限制、密码校验与个人资料长度。
 - GitHub Actions 已增加该层测试步骤。当前仍需以最新分支 head 对应的 CI 结果确认全部测试通过。
 - 本阶段只完成用户账户管理与自助资料/密码相关的分层；登录注册、GitHub/Telegram OAuth 身份生命周期与认证失败限流仍在 `app.py`，资源管理读写仍待建立独立 Repository / Service，尚未完成账户/认证/资源域整体重构。
+
+
+## 14. 第十阶段：后台资源管理 Repository / Service 分层
+
+- 新增 `repositories/resource_admin.py`：集中后台资源列表筛选/分页/排序与统计查询、单条资源字段更新、批量删除/导出/质量或类型更新的 SQL 和事务。
+- 新增 `services/resource_admin_service.py`：集中分页结果组装、可编辑字段白名单、空更新校验、批量操作选择校验与动作白名单。
+- `app.py` 保留原有 `/api/admin/resources`、`/api/admin/resources/<rid>`、`/api/admin/resources/batch` URL、HTTP 方法与 `@admin_required`，改由 Service 完成数据操作；写操作成功后继续执行原资源缓存失效，单条编辑继续记录操作日志。
+- 排序列与更新列均使用 Repository 白名单；查询值仍通过参数绑定，不将用户输入拼接为 SQL 标识符。
+- 新增 `tests/test_resource_admin_layers.py`，覆盖筛选/分页/排序降级、连接归还、更新提交、空更新拒绝及批量操作选择/动作校验。
+- GitHub Actions 已增加资源管理层测试步骤，需等待当前 head 的完整工作流结果。
+- 当前只分层后台资源列表、单条编辑和批量操作；首页公开资源查询、导入管线、资源详情、死链检查、去重与聚合接口尚未迁移。
