@@ -3731,7 +3731,7 @@ def api_user_change_password():
 
 from routes.public_pages import register_public_pages
 
-register_public_pages(app)
+register_public_pages(app, safe_next_url=_safe_next_url)
 
 
 # ==================== 积分与签到管理接口 ====================
@@ -4726,18 +4726,6 @@ def api_click(rid):
         _invalidate_resource_cache()
         return jsonify({"ok": True})
     finally: db.close()
-# ==================== 个人中心页面 ====================
-@app.route("/profile")
-@app.route("/profile.html")
-def profile_page():
-    if not session.get("user_id"):
-        return redirect(f"/login?next={_safe_next_url(request.path)}")
-    resp = send_from_directory(".", "profile.html")
-    resp.cache_control.max_age = 0
-    resp.cache_control.no_cache = True
-    resp.cache_control.no_store = True
-    resp.cache_control.must_revalidate = True
-    return resp
 
 
 # ==================== 搜索日志收集（所有搜索） ====================
@@ -6955,12 +6943,6 @@ def api_admin_deadlinks_auto_scan():
         "auto_delete": auto_delete
     })
 
-# ==================== API Docs Page ====================
-
-@app.route("/api-docs")
-@app.route("/api-docs.html")
-def api_docs_page():
-    return send_from_directory(".", "api-docs.html")
 
 
 # ==================== TMDB Crawler ====================
