@@ -2,7 +2,7 @@ import unittest
 from datetime import datetime
 from flask import Flask
 
-from routes.favorites import register_favorites_routes
+from routes.favorites import register_favorites_routes, register_watchlist_routes
 
 
 class FakeCursor:
@@ -52,9 +52,14 @@ class FavoritesRouteTests(unittest.TestCase):
             "title": "Example", "source": "test", "url": "https://example.com",
             "password": "", "type": "movie", "quality": "1080p",
         }])
+        csrf = FakeCSRF()
         register_favorites_routes(
             self.app, get_db=lambda: self.db,
-            group_required=identity, csrf=FakeCSRF(),
+            group_required=identity, csrf=csrf,
+        )
+        register_watchlist_routes(
+            self.app, get_db=lambda: self.db,
+            group_required=identity, csrf=csrf,
         )
         self.client = self.app.test_client()
 
@@ -89,6 +94,34 @@ class FavoritesRouteTests(unittest.TestCase):
         self.assertEqual(response.get_json(), {"ok": True})
         self.assertEqual(self.db.cur.calls[0][1], (9, 42))
         self.assertEqual(self.db.commits, 1)
+        self.assertTrue(self.db.closed)
+
+
+    def test_watchlist_add_validates_and_persists(self):
+        with self.client.session_transaction() as sess:
+            sess["user_id"] = 9
+        invalid = self.client.post("/api/watchlist", json={"tmdb_id": "bad", "title": "X"})
+        self.assertEqual(invalid.status_code, 400)
+        self.assertEqual(invalid.get_json(), {"error": "tmdb_id 无效"})
+        self.db = FakeDB()
+        response = self.client.post("/api/watchlist", json={
+            "tmdb_id": "123", "title": "A Movie", "media_type": "movie",
+            "poster": "/poster.jpg", "year": 2026, "rating": 8.1, "overview": "Plot",
+        })
+        self.assertEqual(response.get_json(), {"ok": True})
+        insert = [call for call in self.db.cur.calls if "INSERT INTO watchlist" in call[0]]
+        self.assertEqual(len(insert), 1)
+        self.assertEqual(insert[0][1][0:4], (9, 123, "movie", "A Movie"))
+        self.assertGreaterEqual(self.db.commits, 1)
+        self.assertTrue(self.db.closed)
+
+    def test_watchlist_delete_scopes_media_type_and_user(self):
+        with self.client.session_transaction() as sess:
+            sess["user_id"] = 9
+        response = self.client.delete("/api/watchlist/123?media_type=tv")
+        self.assertEqual(response.get_json(), {"ok": True})
+        delete = [call for call in self.db.cur.calls if call[0].startswith("DELETE FROM watchlist")]
+        self.assertEqual(delete[0][1], (9, 123, "tv"))
         self.assertTrue(self.db.closed)
 
 
