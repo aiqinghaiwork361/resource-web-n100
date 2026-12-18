@@ -99,3 +99,6 @@
 
 - 新增 `utils/cache_keys.py`，抽离 Redis 可扫描命名空间的确定性缓存键生成；`app.py` 保留 `_make_cache_key` 别名，既有缓存键格式不变。
 - 新增 `tests/test_cache_keys.py`，验证键稳定性、命名空间和参数区分；CI 增加该测试步骤。
+
+- 前端首批脚本拆分：新增 `static/resource-utils.js`，迁出 `cleanTitle`、`sourceKey`、`getSourceColor`、`detectSource`、`getSourceName` 五个无 DOM 依赖函数；`index.html` 在主控制器脚本之前同步加载它们，保留全局函数名以兼容现有调用点。
+- 本次从首页主内联脚本迁出约 3.1 KB 逻辑；GitHub Actions 增加 `node --check` 语法检查。尚未完成浏览器交互和移动端视觉回归。
