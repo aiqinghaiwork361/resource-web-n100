@@ -11,8 +11,6 @@ class ResourceAdminRepository:
         try:
             cur = db.cursor()
             conditions, params = [], []
-            for column in ("title", "note", "keyword"):
-                pass
             query = filters.get("q", "")
             if query:
                 conditions.append("(title LIKE %s OR note LIKE %s OR keyword LIKE %s)")
