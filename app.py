@@ -29,6 +29,7 @@ from security.authz import (
 )
 from security.passwords import hash_password, verify_password
 from security.url_validation import img_proxy_url_ok as _img_proxy_url_ok
+from utils.json_serialization import json_default as _json_default
 
 from flask_wtf.csrf import CSRFProtect, generate_csrf
 
@@ -59,26 +60,6 @@ def _make_cache_key(*args):
     raw = "|".join(str(a) for a in args)
     prefix = str(args[0]) if args else "k"
     return f"res_web:{prefix}:" + hashlib.md5(raw.encode()).hexdigest()
-
-
-def _json_default(o):
-    """JSON 序列化兜底：datetime/date/Decimal 等非原生类型转字符串。
-
-    注意: 缓存写入用的是标准库 json.dumps，它不像 Flask 的 jsonify 那样
-    支持 datetime。缺少这个 default 会让 json.dumps 抛 TypeError，
-    进而被调用处的 except 静默吞掉，导致缓存永远写不进去。
-    """
-    import datetime as _dt
-    import decimal as _dec
-    if isinstance(o, (_dt.datetime, _dt.date, _dt.time)):
-        return o.isoformat()
-    if isinstance(o, _dt.timedelta):
-        return o.total_seconds()
-    if isinstance(o, _dec.Decimal):
-        return float(o)
-    if isinstance(o, (bytes, bytearray)):
-        return o.decode("utf-8", "replace")
-    return str(o)
 
 
 def _invalidate_resource_cache():
