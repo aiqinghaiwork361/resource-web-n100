@@ -111,11 +111,12 @@
 ### 前端模块
 - 新增 `static/admin-utils.js`，将后台 HTML 转义、数字格式化、来源颜色映射收敛到 `window.AdminUtils`；`admin.html` 通过独立脚本加载，并以解构别名维持旧调用点。
 - 新增 `static/admin-api.js`，将后台统一 API 请求器迁出内联脚本，收敛到 `window.AdminApi.api`；`admin.html` 保留 `api` 局部别名，现有页面业务函数不需要改调用方式。
-- 新增 Node 测试覆盖 HTML 转义、数字格式化、来源颜色、CSRF Header、写请求 body 和 401 跳转。
+- 新增 `static/admin-dashboard.js`，将后台仪表盘加载、增长展示、趋势图与分布列表渲染迁出约 5.8 KB 逻辑；通过 `AdminDashboard.create(dependencies)` 注入 API 与格式化函数，页面保留原有函数名调用契约。
+- 新增 Node 测试覆盖 HTML 转义、数字格式化、来源颜色、CSRF Header、写请求 body、401 跳转与仪表盘模块导出契约。
 - 前台已有 `static/resource-utils.js`；前后台现在都开始形成独立静态脚本模块，但大部分页面控制器、DOM 渲染和事件绑定仍在 HTML 内联脚本中，尚未完成整体模块化。
 
 ### Flask 路由
-- 新增 `routes/public_pages.py`，将 `/terms` 与 `/disclaimer` 从 `app.py` 迁出，保留两个 URL、endpoint 名称与静态文件响应。
+- 新增 `routes/public_pages.py`，将 `/terms`、`/disclaimer`、`/profile`、`/profile.html`、`/api-docs` 与 `/api-docs.html` 从 `app.py` 迁出，保留 URL、endpoint 名称、登录跳转和页面缓存策略。
 - 新增 `routes/system.py`，将 `/api/csrf-token` 与 `/api/health` 迁出；通过依赖注入传入数据库连接工厂和 CSRF token 生成器，保持原路径与响应字段。
 - 健康检查现在在 finally 中归还数据库连接，避免查询异常时连接未关闭。
 - 新增 Flask test-client 测试覆盖 public pages、CSRF token 和 health API；另有 AST 合约测试锁定后台设置路由、后台页面权限与积分调整接口的 admin/CSRF 装饰器。
@@ -130,6 +131,6 @@
 ### 当前边界与验证
 - 本轮没有迁移数据库 schema，也没有连接生产 MySQL/Redis。
 - API 路由安全合约测试目前验证源码中的路径、HTTP 方法和关键装饰器；系统端点及公共页面使用 Flask test-client 实际调用。
-- 新增 CI 步骤：settings repository/service、public page routes、system API routes、API route security contracts、admin JS utility/API client 的 Node 测试与语法检查。
-- 最新一轮 GitHub Actions 在本次记录时仍处于 pending/queued，需以最终 run conclusion 为准；不得将已提交测试误报为通过。
-- `app.py` 当前约 7,816 行，较 8,016 行基线减少约 200 行；这主要来自小型基础模块迁出，不代表主体业务已模块化。
+- 新增 CI 步骤：settings repository/service、public page routes、system API routes、API route security contracts、admin JS utility/API client/dashboard 的 Node 测试与语法检查；测试依赖安装 Flask 与 bcrypt。
+- 多次连续提交触发 GitHub Actions concurrency 自动取消旧 run；最近观察到的 run 处于 cancelled，尚未取得覆盖全部最新提交的成功结果。需要等最新 head SHA 的 run 完成后再判断。
+- `app.py` 当前约 7,798 行，较 8,016 行基线减少约 218 行；这主要来自基础函数与低耦合页面/系统路由迁出，不代表主体业务已模块化。
