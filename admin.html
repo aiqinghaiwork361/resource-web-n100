@@ -491,23 +491,11 @@
 <div class="toast-container" id="toastContainer"></div>
 
 <script src="/static/admin-utils.js?v=1"></script>
+<script src="/static/admin-api.js?v=1"></script>
 <script>
 const { esc, fmtN, getSourceColor } = window.AdminUtils;
 
-async function api(u,m='GET',d=null){
-  const csrf=await(await fetch('/api/csrf-token')).json();
-  const token = csrf.csrf_token || '';
-  const o={method:m,headers:{'Content-Type':'application/json','X-CSRF-Token':token,'X-CSRFToken':token}};
-  if(d !== null && d !== undefined) {
-    o.body = JSON.stringify(d);
-  } else if(m === 'POST' || m === 'PUT' || m === 'DELETE') {
-    o.body = JSON.stringify({ csrf_token: token });
-  }
-  const r=await fetch(u,o);
-  if(r.status===401){window.location.href='/';return null}
-  const txt=await r.text();
-  try{return JSON.parse(txt)}catch(e){return {ok:false,error:txt}}
-}
+const api = window.AdminApi.api;
 
 function show(t='',type='success'){
   const c=document.getElementById('toastContainer');
