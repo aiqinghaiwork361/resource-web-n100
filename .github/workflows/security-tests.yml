@@ -27,7 +27,7 @@ jobs:
         with:
           python-version: "3.11"
       - name: Install test dependency
-        run: python -m pip install --upgrade pip bcrypt
+        run: python -m pip install --upgrade pip bcrypt Flask
       - name: Run isolated security tests
         run: python -m unittest discover -s tests -p 'test_security_modules.py' -v
       - name: Run database pool tests
