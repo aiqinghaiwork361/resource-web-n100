@@ -3,6 +3,8 @@ from datetime import datetime
 from flask import Flask
 
 from routes.user_activity import register_user_activity_routes
+from repositories.search_history import SearchHistoryRepository
+from services.user_activity_service import UserActivityService
 
 
 class Cursor:
@@ -48,7 +50,7 @@ class UserActivityRouteTests(unittest.TestCase):
             "last_at": datetime(2026, 12, 18, 10, 30),
         }])
         register_user_activity_routes(
-            self.app, get_db=lambda: self.db, csrf=CSRF()
+            self.app, service=UserActivityService(SearchHistoryRepository(lambda: self.db)), csrf=CSRF()
         )
         self.client = self.app.test_client()
 
