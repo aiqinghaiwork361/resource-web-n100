@@ -3,15 +3,15 @@ class SearchHistoryRepository:
     def __init__(self, get_db):
         self._get_db = get_db
 
-    def list_grouped(self, user_id, limit=30):
+    def list_grouped(self, user_id):
         db = self._get_db()
         try:
             cur = db.cursor()
             cur.execute(
                 "SELECT keyword, COUNT(*) as cnt, MAX(created_at) as last_at "
                 "FROM search_history WHERE user_id = %s GROUP BY keyword "
-                "ORDER BY last_at DESC LIMIT %s",
-                (user_id, limit),
+                "ORDER BY last_at DESC LIMIT 30",
+                (user_id,),
             )
             return cur.fetchall()
         finally:
