@@ -5225,225 +5225,53 @@ def api_admin_settings_update():
         db.close()
 
 
-# ── 资源批量操作 ──
-@app.route("/api/admin/search_logs")
-@admin_required
-def api_admin_search_logs():
-    db = get_db()
-    try:
-        cur = db.cursor()
-        per_page = min(int(request.args.get("per_page", 50)), 200)
-        page = int(request.args.get("page", 1))
-        offset = (page - 1) * per_page
-        cur.execute(
-            "SELECT id, keyword, user_id, ip, created_at FROM search_logs ORDER BY id DESC LIMIT %s OFFSET %s",
-            (per_page, offset),
-        )
-        items = cur.fetchall()
-        cur.execute("SELECT COUNT(*) as c FROM search_logs")
-        total = cur.fetchone()["c"]
-        return jsonify({"items": items, "total": total, "page": page, "per_page": per_page})
-    finally:
-        db.close()
+# ==================== 后台资源管理 API：HTTP 层 ====================
+from repositories.resource_admin import ResourceAdminRepository
+from services.resource_admin_service import ResourceAdminService
+
+_resource_admin_service = ResourceAdminService(ResourceAdminRepository(get_db))
 
 
-@app.route("/api/admin/search_logs/<int:sid>", methods=["DELETE"])
-@admin_required
-def api_admin_search_logs_delete(sid):
-    db = get_db()
-    try:
-        cur = db.cursor()
-        cur.execute("DELETE FROM search_logs WHERE id=%s", (sid,))
-        db.commit()
-        return jsonify({"ok": True, "affected": cur.rowcount})
-    finally:
-        db.close()
-
-
-@app.route("/api/admin/search_logs/cleanup", methods=["POST"])
-@admin_required
-def api_admin_search_logs_cleanup():
-    db = get_db()
-    try:
-        cur = db.cursor()
-        cur.execute("SELECT value FROM settings WHERE `key`='search_log_retention_days'")
-        row = cur.fetchone()
-        days = int(row["value"]) if row and row["value"] else 90
-        if days <= 0:
-            return jsonify({"ok": True, "deleted": 0, "msg": "永久保留模式，未清理"})
-        cur.execute(
-            "DELETE FROM search_logs WHERE created_at < DATE_SUB(NOW(), INTERVAL %s DAY)",
-            (days,),
-        )
-        db.commit()
-        return jsonify({"ok": True, "deleted": cur.rowcount, "retention_days": days})
-    finally:
-        db.close()
-
-
-# ── 资源批量操作 ──
 @app.route("/api/admin/resources/batch", methods=["POST"])
 @admin_required
 def api_admin_resources_batch():
     """批量操作资源: delete/export/update_quality/update_type"""
-    data = request.get_json() or {}
-    action = data.get("action", "")
-    ids = data.get("ids", [])
-    keyword = data.get("keyword", "")
-    
-    if not ids and not keyword:
-        return jsonify({"error": "请选择资源或指定关键词"}), 400
-
-    db = get_db()
-    try:
-        cur = db.cursor()
-        
-        if keyword:
-            where = "WHERE keyword = %s"
-            params = [keyword]
-        else:
-            placeholders = ",".join(["%s"] * len(ids))
-            where = f"WHERE id IN ({placeholders})"
-            params = ids
-
-        if action == "delete":
-            cur.execute(f"DELETE FROM resources {where}", params)
-            db.commit()
-            _invalidate_resource_cache()
-            return jsonify({"ok": True, "affected": cur.rowcount})
-
-        elif action == "export":
-            cur.execute(
-                f"SELECT id, title, note, source, url, quality, type, password, keyword "
-                f"FROM resources {where} ORDER BY created_at DESC LIMIT 5000",
-                params
-            )
-            items = cur.fetchall()
-            lines = []
-            for it in items:
-                title = it.get("title") or it.get("note") or ""
-                lines.append(f"{title}	{it.get('source','')}	{it.get('url','')}	{it.get('password','')}")
-            return jsonify({"ok": True, "data": "\n".join(lines), "count": len(items)})
-
-        elif action == "update_quality":
-            quality = data.get("value", "")
-            cur.execute(f"UPDATE resources SET quality = %s {where}", [quality] + params)
-            db.commit()
-            _invalidate_resource_cache()
-            return jsonify({"ok": True, "affected": cur.rowcount})
-
-        elif action == "update_type":
-            rtype = data.get("value", "")
-            cur.execute(f"UPDATE resources SET type = %s {where}", [rtype] + params)
-            db.commit()
-            _invalidate_resource_cache()
-            return jsonify({"ok": True, "affected": cur.rowcount})
-
-        return jsonify({"error": f"未知操作: {action}"}), 400
-    finally:
-        db.close()
+    payload, status = _resource_admin_service.batch_resources(request.get_json() or {})
+    if status == 200 and payload.get("ok") and "affected" in payload:
+        _invalidate_resource_cache()
+    return jsonify(payload), status
 
 
-# ── 资源列表（后台增强版） ──
 @app.route("/api/admin/resources")
 @admin_required
-
 def api_admin_resources():
     """后台资源列表，支持搜索/排序/分页"""
     page = max(int(request.args.get("page", 1)), 1)
     per_page = min(int(request.args.get("per_page", 50)), 200)
-    q = request.args.get("q", "").strip()
-    source = request.args.get("source", "")
-    rtype = request.args.get("type", "")
-    quality = request.args.get("quality", "")
-    sort = request.args.get("sort", "created_at")
-    order = request.args.get("order", "desc")
-
-    offset = (page - 1) * per_page
-    db = get_db()
-    try:
-        cur = db.cursor()
-        conditions, params = [], []
-        if q:
-            conditions.append("(title LIKE %s OR note LIKE %s OR keyword LIKE %s)")
-            params.extend([f"%{q}%"] * 3)
-        if source:
-            conditions.append("source = %s")
-            params.append(source)
-        if rtype:
-            conditions.append("type = %s")
-            params.append(rtype)
-        if quality:
-            conditions.append("quality = %s")
-            params.append(quality)
-
-        link_status = request.args.get("link_status", "").strip()
-        if link_status in ("dead", "alive", "unknown"):
-            conditions.append("link_status = %s")
-            params.append(link_status)
-        elif link_status == "unchecked":
-            conditions.append("link_status IS NULL AND last_checked IS NULL")
-
-        where = ("WHERE " + " AND ".join(conditions)) if conditions else ""
-        allowed_sorts = {"created_at", "id", "title", "source", "quality", "type", "click_count"}
-        if sort not in allowed_sorts:
-            sort = "created_at"
-        order_dir = "DESC" if order == "desc" else "ASC"
-
-        cur.execute(f"SELECT COUNT(*) as total FROM resources {where}", params)
-        total = cur.fetchone()["total"]
-
-        cur.execute(
-            f"SELECT id, title, note, source, url, quality, type, year, keyword, "
-            f"click_count, created_at, link_status, last_checked FROM resources {where} "
-            f"ORDER BY {sort} {order_dir} LIMIT %s OFFSET %s",
-            params + [per_page, offset]
-        )
-        items = cur.fetchall()
-        for i in items:
-            i["created_at"] = str(i["created_at"]) if i.get("created_at") else ""
-
-        # 统计信息
-        cur.execute("SELECT COUNT(*) as c FROM resources")
-        total_all = cur.fetchone()["c"]
-        cur.execute("SELECT COUNT(DISTINCT source) as c FROM resources")
-        source_count = cur.fetchone()["c"]
-        cur.execute("SELECT COUNT(DISTINCT keyword) as c FROM resources")
-        kw_count = cur.fetchone()["c"]
-
-        return jsonify({
-            "items": items, "total": total, "page": page, "per_page": per_page,
-            "total_pages": max(1, (total + per_page - 1) // per_page),
-            "stats": {"total_all": total_all, "source_count": source_count, "keyword_count": kw_count}
-        })
-    finally:
-        db.close()
+    filters = {
+        "q": request.args.get("q", "").strip(),
+        "source": request.args.get("source", ""),
+        "type": request.args.get("type", ""),
+        "quality": request.args.get("quality", ""),
+        "link_status": request.args.get("link_status", "").strip(),
+    }
+    result = _resource_admin_service.list_resources(
+        page=page, per_page=per_page, filters=filters,
+        sort=request.args.get("sort", "created_at"),
+        order=request.args.get("order", "desc"),
+    )
+    return jsonify(result)
 
 
 @app.route("/api/admin/resources/<int:rid>", methods=["POST"])
 @admin_required
 def api_admin_resource_update(rid):
     """单条资源编辑"""
-    data = request.get_json() or {}
-    fields = []
-    params = []
-    for col in ("title", "url", "source", "type", "quality", "year"):
-        if col in data:
-            fields.append(f"{col} = %s")
-            params.append(data[col])
-    if not fields:
-        return jsonify({"error": "无更新字段"}), 400
-    params.append(rid)
-    db = get_db()
-    try:
-        cur = db.cursor()
-        cur.execute(f"UPDATE resources SET {', '.join(fields)} WHERE id = %s", params)
-        db.commit()
+    payload, status = _resource_admin_service.update_resource(rid, request.get_json() or {})
+    if status == 200:
         _invalidate_resource_cache()
         _log_op(session.get("user_id"), session.get("username"), "resource_update", f"编辑资源 rid={rid}")
-        return jsonify({"ok": True, "affected": cur.rowcount})
-    finally:
-        db.close()
+    return jsonify(payload), status
 
 
 @app.route("/api/admin/duplicates")
