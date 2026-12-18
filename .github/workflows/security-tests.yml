@@ -50,6 +50,8 @@ jobs:
         run: python -m unittest discover -s tests -p 'test_user_account_layers.py' -v
       - name: Run resource admin repository and service tests
         run: python -m unittest discover -s tests -p 'test_resource_admin_layers.py' -v
+      - name: Run authentication repository and service tests
+        run: python -m unittest discover -s tests -p 'test_authentication_service.py' -v
       - name: Run system API route tests
         run: python -m unittest discover -s tests -p 'test_system_api_routes.py' -v
       - name: Run API route security contract tests
