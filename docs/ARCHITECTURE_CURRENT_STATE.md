@@ -207,3 +207,13 @@
 - 新增 `tests/test_resource_admin_layers.py`，覆盖筛选/分页/排序降级、连接归还、更新提交、空更新拒绝及批量操作选择/动作校验。
 - GitHub Actions 已增加资源管理层测试步骤，需等待当前 head 的完整工作流结果。
 - 当前只分层后台资源列表、单条编辑和批量操作；首页公开资源查询、导入管线、资源详情、死链检查、去重与聚合接口尚未迁移。
+
+
+## 15. 第十一阶段：本地密码认证 Repository / Service 分层
+
+- 新增 `repositories/authentication.py`：封装用户名/邮箱账号查询、密码哈希更新与最后登录时间写入；数据库连接均在 finally 中归还。
+- 新增 `services/authentication_service.py`：封装账号状态判断、密码验证和旧 SHA256 成功登录后的 bcrypt 升级。
+- `/login` 的限流、失败计数、Telegram 内测群门禁、Telegram 超管提升、Session 写入、next 跳转与 JSON/表单响应仍由 Flask 入口负责；凭据读取、验证和密码升级委托给 AuthenticationService。
+- 明确锁定安全不变量：只有旧密码验证成功后才允许写入 bcrypt；错误密码、禁用账号或不存在账号均不会触发哈希升级。
+- 新增 `tests/test_authentication_service.py`，覆盖用户名/邮箱查询、连接关闭、成功迁移、错误密码不迁移、禁用账号与最后登录记录。
+- CI 已增加认证层测试步骤；OAuth 与 Telegram 第三方登录、注册/邮箱验证码、账号绑定及完整登录路由回归仍需继续迁移和验收。
