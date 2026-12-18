@@ -96,3 +96,6 @@
 
 - 新增 `utils/json_serialization.py`，抽离 datetime/date/time、timedelta、Decimal、bytes 的 JSON 兜底转换；`app.py` 保留 `_json_default` 名称作为导入别名，缓存序列化调用方不变。
 - 新增 `tests/test_json_serialization.py`，覆盖日期时间、Decimal、字节与未知类型回退；GitHub Actions 已增加该测试步骤。
+
+- 新增 `utils/cache_keys.py`，抽离 Redis 可扫描命名空间的确定性缓存键生成；`app.py` 保留 `_make_cache_key` 别名，既有缓存键格式不变。
+- 新增 `tests/test_cache_keys.py`，验证键稳定性、命名空间和参数区分；CI 增加该测试步骤。
