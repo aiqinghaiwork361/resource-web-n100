@@ -154,3 +154,13 @@
 - 后台页面仍有大量业务控制器内联；仪表盘已抽离，但用户、资源、导入、死链、设置等模块仍待迁移。
 - Flask 的认证、用户、资源、导入、后台管理业务路由仍有大量留在 `app.py`；媒体路由迁移只是低耦合业务域的第一步。
 - 尚未完成完整浏览器端交互测试，也未连接生产数据库或 N100/N200 设备做端到端验收。
+
+
+## 10. 第六阶段：资源收藏 API 路由迁移
+
+- 新增 `routes/favorites.py`，将 `GET/POST /api/favorites` 与 `DELETE /api/favorites/<rid>` 从 Flask 单体入口迁出。
+- 通过依赖注入接收数据库连接工厂、内测群门禁装饰器和 CSRF 扩展；保留原 URL、HTTP 方法、endpoint 函数名、JSON 字段、SQL 行为及连接关闭语义。
+- 写请求继续保持旧版 `csrf.exempt` 行为；门禁装饰器仍在路由处理函数外执行，没有绕过内测群校验。
+- 新增 `tests/test_favorites_routes.py`，以 Flask test-client 验证列表响应、时间序列化、缺少 resource_id 的 400、用户维度删除条件、写入 commit 与数据库连接归还。
+- GitHub Actions 增加该路由测试步骤。该测试尚待最新工作流执行确认。
+- 本次只迁移资源收藏 API；TMDB watchlist 仍留在 `app.py`，Repository/Service 数据访问层尚未建立，不能把收藏业务整体宣称为完成。
