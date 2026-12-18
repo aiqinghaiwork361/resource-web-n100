@@ -66,7 +66,7 @@ def register_favorites_routes(app, *, get_db, group_required, csrf):
             db.close()
 
 
-def register_watchlist_routes(app, *, get_db, group_required):
+def register_watchlist_routes(app, *, get_db, group_required, csrf):
     def ensure_watchlist_table():
         db = get_db()
         try:
@@ -119,6 +119,7 @@ def register_watchlist_routes(app, *, get_db, group_required):
             db.close()
 
     @app.route("/api/watchlist", methods=["POST"])
+    @csrf.exempt
     @group_required
     def api_watchlist_add():
         uid = session.get("user_id")
@@ -158,6 +159,7 @@ def register_watchlist_routes(app, *, get_db, group_required):
             db.close()
 
     @app.route("/api/watchlist/<int:tmdb_id>", methods=["DELETE"])
+    @csrf.exempt
     @group_required
     def api_watchlist_del(tmdb_id):
         uid = session.get("user_id")
