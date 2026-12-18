@@ -167,3 +167,10 @@
 
 
 - 本次收藏 API 迁移提交后的 `app.py` 为 7,705 行（以 GitHub 分支文件当前版本计）；本次删除旧入口路由定义约 45 行，模块与测试分别落在 `routes/favorites.py`、`tests/test_favorites_routes.py`。
+
+## 11. 第七阶段：TMDB 追看清单 API 迁移
+
+- 将 `/api/watchlist` 的列表、写入、删除路由及 `watchlist` 表的幂等初始化逻辑迁入 `routes/favorites.py`，由应用入口统一注册。
+- 保留原路径、endpoint、用户隔离条件、字段截断/校验、upsert 行为和 `csrf.exempt` 写请求策略；门禁装饰器仍然保留。
+- 新增追看清单测试，覆盖 TMDB ID 校验、写入字段、媒体类型隔离删除及连接关闭。与资源收藏路由共用同一 CI 测试文件。
+- 本次未迁移 watchlist Repository/Service，也未改变数据库 schema；表初始化失败仍按旧逻辑继续请求流程，需后续改进为可观测且可控的 schema migration。
