@@ -40,6 +40,10 @@ jobs:
         run: python -m unittest discover -s tests -p 'test_settings_service.py' -v
       - name: Run public route compatibility tests
         run: python -m unittest discover -s tests -p 'test_public_page_routes.py' -v
+      - name: Run system API route tests
+        run: python -m unittest discover -s tests -p 'test_system_api_routes.py' -v
+      - name: Run API route security contract tests
+        run: python -m unittest discover -s tests -p 'test_api_route_contracts.py' -v
       - name: Check frontend utility syntax
         run: node --check static/resource-utils.js && node --check static/admin-utils.js && node --check static/admin-api.js
       - name: Run frontend utility tests
