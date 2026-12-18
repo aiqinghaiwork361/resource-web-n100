@@ -4442,47 +4442,14 @@ def _ensure_announcements_table():
         db.close()
 
 
-@app.route("/api/search_history")
-def api_search_hist():
-    uid = session.get("user_id")
-    if not uid: return jsonify({"error": "未登录"}), 401
-    db = get_db()
-    try:
-        cur = db.cursor()
-        cur.execute("SELECT keyword, COUNT(*) as cnt, MAX(created_at) as last_at FROM search_history WHERE user_id = %s GROUP BY keyword ORDER BY last_at DESC LIMIT 30", (uid,))
-        items = cur.fetchall()
-        for i in items: i["last_at"] = str(i["last_at"]) if i["last_at"] else ""
-        return jsonify({"items": items})
-    finally: db.close()
+# ==================== 用户搜索历史 API 模块 ====================
+from routes.user_activity import register_user_activity_routes
 
-@app.route("/api/search_history", methods=["POST"])
-@csrf.exempt
-def api_search_hist_add():
-    uid = session.get("user_id")
-    if not uid: return jsonify({"ok": False}), 200
-    data = request.get_json()
-    kw = data.get("keyword", "").strip()
-    if not kw: return jsonify({"ok": False}), 200
-    db = get_db()
-    try:
-        cur = db.cursor()
-        cur.execute("INSERT INTO search_history (user_id, keyword) VALUES (%s, %s)", (uid, kw))
-        db.commit()
-        return jsonify({"ok": True})
-    finally: db.close()
-
-@app.route("/api/search_history", methods=["DELETE"])
-@csrf.exempt
-def api_search_hist_clear():
-    uid = session.get("user_id")
-    if not uid: return jsonify({"error": "未登录"}), 401
-    db = get_db()
-    try:
-        cur = db.cursor()
-        cur.execute("DELETE FROM search_history WHERE user_id = %s", (uid,))
-        db.commit()
-        return jsonify({"ok": True})
-    finally: db.close()
+register_user_activity_routes(
+    app,
+    get_db=get_db,
+    csrf=csrf,
+)
 
 # ==================== 点击统计 ====================
 @app.route("/api/click/<int:rid>", methods=["POST"])
