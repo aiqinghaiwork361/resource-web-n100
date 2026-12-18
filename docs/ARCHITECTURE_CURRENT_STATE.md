@@ -93,3 +93,6 @@
 - GitHub Actions 已增加数据库池配置测试步骤。最新工作流运行结果尚未返回；不能据此宣称 CI 已通过。
 
 当前 `app.py` 已从 8,016 行基线降至约 7,896 行。路由拆分、完整数据库 repository/service 层、前后台 JS 模块化和真实设备验收仍未完成。
+
+- 新增 `utils/json_serialization.py`，抽离 datetime/date/time、timedelta、Decimal、bytes 的 JSON 兜底转换；`app.py` 保留 `_json_default` 名称作为导入别名，缓存序列化调用方不变。
+- 新增 `tests/test_json_serialization.py`，覆盖日期时间、Decimal、字节与未知类型回退；GitHub Actions 已增加该测试步骤。
