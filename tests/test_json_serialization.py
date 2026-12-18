@@ -28,7 +28,11 @@ class JsonSerializationTests(unittest.TestCase):
         self.assertEqual(json_default(bytearray(b"world")), "world")
 
     def test_unknown_values_fall_back_to_string(self):
-        class CustomValue:\n            def __str__(self):\n                return "custom-value"\n\n        self.assertEqual(json_default(CustomValue()), "custom-value")
+        class CustomValue:
+            def __str__(self):
+                return "custom-value"
+
+        self.assertEqual(json_default(CustomValue()), "custom-value")
 
 
 if __name__ == "__main__":
