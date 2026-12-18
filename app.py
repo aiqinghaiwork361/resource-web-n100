@@ -3375,33 +3375,9 @@ def api_import():
     return jsonify(results)
 
 
-# ==================== CSRF Token ====================
-@app.route("/api/csrf-token")
-def api_csrf_token():
-    """返回 CSRF token 给前端"""
-    return jsonify({"csrf_token": generate_csrf()})
+from routes.system import register_system_routes
 
-# ==================== API: 健康检查 ====================
-@app.route("/api/health")
-def api_health():
-    health = {
-        "status": "healthy",
-        "timestamp": datetime.now().isoformat(),
-        "services": {},
-    }
-
-    try:
-        db = get_db()
-        cur = db.cursor()
-        cur.execute("SELECT COUNT(*) as total FROM resources")
-        total = cur.fetchone()["total"]
-        db.close()
-        health["services"]["database"] = {"status": "connected", "resource_count": total}
-    except Exception as e:
-        health["services"]["database"] = {"status": "error", "error": str(e)}
-        health["status"] = "degraded"
-
-    return jsonify(health)
+register_system_routes(app, get_db=get_db, generate_csrf=generate_csrf)
 
 
 # ==================== 管理页面 ====================
