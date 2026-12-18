@@ -4443,11 +4443,14 @@ def _ensure_announcements_table():
 
 
 # ==================== 用户搜索历史 API 模块 ====================
+from repositories.search_history import SearchHistoryRepository
+from services.user_activity_service import UserActivityService
+_user_activity_service = UserActivityService(SearchHistoryRepository(get_db))
 from routes.user_activity import register_user_activity_routes
 
 register_user_activity_routes(
     app,
-    get_db=get_db,
+    service=_user_activity_service,
     csrf=csrf,
 )
 
