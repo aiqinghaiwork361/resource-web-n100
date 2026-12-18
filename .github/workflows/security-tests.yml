@@ -46,6 +46,8 @@ jobs:
         run: python -m unittest discover -s tests -p 'test_favorites_routes.py' -v
       - name: Run user activity route tests
         run: python -m unittest discover -s tests -p 'test_user_activity_routes.py' -v
+      - name: Run user account repository and service tests
+        run: python -m unittest discover -s tests -p 'test_user_account_layers.py' -v
       - name: Run system API route tests
         run: python -m unittest discover -s tests -p 'test_system_api_routes.py' -v
       - name: Run API route security contract tests
