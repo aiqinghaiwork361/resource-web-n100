@@ -30,3 +30,5 @@ jobs:
         run: python -m unittest discover -s tests -p 'test_database_pool.py' -v
       - name: Run JSON serialization tests
         run: python -m unittest discover -s tests -p 'test_json_serialization.py' -v
+      - name: Run cache key tests
+        run: python -m unittest discover -s tests -p 'test_cache_keys.py' -v
