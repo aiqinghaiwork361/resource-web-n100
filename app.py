@@ -3304,336 +3304,126 @@ def admin_page():
     return resp
 
 
-# ==================== 用户管理 API ====================
+# ==================== 用户账户 API：HTTP 层 ====================
+from repositories.user_accounts import UserAccountRepository
+from services.user_account_service import UserAccountService
+
+_user_account_service = UserAccountService(
+    UserAccountRepository(get_db, pymysql.cursors.DictCursor),
+    normalize_role=_norm_role,
+    is_staff_role=_is_staff_role,
+    is_superadmin_role=_is_superadmin_role,
+    hash_password=hash_password,
+    verify_password=verify_password,
+)
+
+
 @app.route("/api/users")
 @admin_required
 def api_users():
     page = request.args.get("page", 1, type=int)
     per_page = request.args.get("per_page", 20, type=int)
-    offset = (page - 1) * per_page
-
-    db = get_db()
-    try:
-        cur = db.cursor(pymysql.cursors.DictCursor)
-        # 会话角色与库同步（升超管后无需重登）
-        my_id = session.get("user_id")
-        if my_id:
-            cur.execute("SELECT role, username FROM users WHERE id=%s", (my_id,))
-            me_row = cur.fetchone()
-            if me_row:
-                role = _norm_role(me_row.get("role"))
-                session["role"] = role
-                session["is_admin"] = _is_staff_role(role)
-                session["is_superadmin"] = _is_superadmin_role(role)
-                if me_row.get("username"):
-                    session["username"] = me_row["username"]
-
-        me_super = bool(session.get("is_superadmin"))
-        q = (request.args.get("q") or "").strip()
-        role_f = (request.args.get("role") or "").strip()
-
-        conds = []
-        params_cnt = []
-        if not me_super:
-            conds.append("role NOT IN ('superadmin','super','root')")
-        if q:
-            conds.append("(username LIKE %s OR email LIKE %s OR telegram_id LIKE %s)")
-            params_cnt.extend([f"%{q}%", f"%{q}%", f"%{q}%"])
-        if role_f:
-            conds.append("role = %s")
-            params_cnt.append(role_f)
-
-        where_sql = ("WHERE " + " AND ".join(conds)) if conds else ""
-        cur.execute(f"SELECT COUNT(*) as total FROM users {where_sql}", params_cnt)
-        total = cur.fetchone()["total"]
-
-        cur.execute(
-            f"""SELECT id, username, email, role, status, points, checkin_streak, last_login, created_at, updated_at, github_id, telegram_id
-            FROM users {where_sql} ORDER BY id DESC LIMIT %s OFFSET %s""",
-            params_cnt + [per_page, offset],
-        )
-        items = cur.fetchall()
-
-        for i in items:
-            i["last_login"] = str(i["last_login"]) if i["last_login"] else ""
-            i["created_at"] = str(i["created_at"]) if i["created_at"] else ""
-            i["updated_at"] = str(i["updated_at"]) if i["updated_at"] else ""
-            i["role"] = _norm_role(i.get("role"))
-
-        # 用户看板全局统计指标
-        cur.execute("""
-            SELECT 
-                COUNT(*) as total_users,
-                SUM(CASE WHEN created_at >= CURDATE() THEN 1 ELSE 0 END) as today_new,
-                SUM(CASE WHEN last_login >= CURDATE() THEN 1 ELSE 0 END) as today_active,
-                SUM(CASE WHEN telegram_id IS NOT NULL AND telegram_id != '' THEN 1 ELSE 0 END) as tg_bound,
-                SUM(CASE WHEN github_id IS NOT NULL AND github_id != '' THEN 1 ELSE 0 END) as gh_bound
-            FROM users
-        """)
-        user_stats_raw = cur.fetchone() or {}
-        user_stats = {
-            "total_users": int(user_stats_raw.get("total_users") or 0),
-            "today_new": int(user_stats_raw.get("today_new") or 0),
-            "today_active": int(user_stats_raw.get("today_active") or 0),
-            "tg_bound": int(user_stats_raw.get("tg_bound") or 0),
-            "gh_bound": int(user_stats_raw.get("gh_bound") or 0),
-        }
-
-        return jsonify({
-            "items": items,
-            "total": total,
-            "page": page,
-            "stats": user_stats,
-            "me": {
-                "user_id": session.get("user_id"),
-                "is_superadmin": me_super,
-                "role": session.get("role") or ("superadmin" if me_super else "admin"),
-            },
-        })
-    finally:
-        db.close()
+    result = _user_account_service.list_users(
+        actor_id=session.get("user_id"),
+        actor_is_superadmin=bool(session.get("is_superadmin")),
+        query=(request.args.get("q") or "").strip(),
+        role=(request.args.get("role") or "").strip(),
+        page=page, per_page=per_page,
+    )
+    session_user = result.pop("session_user", None)
+    if session_user:
+        role = session_user["role"]
+        session["role"] = role
+        session["is_admin"] = _is_staff_role(role)
+        session["is_superadmin"] = _is_superadmin_role(role)
+        if session_user.get("username"):
+            session["username"] = session_user["username"]
+    result["page"] = page
+    return jsonify(result)
 
 
 @app.route("/api/users/<int:uid>", methods=["POST"])
 @admin_required
 def api_user_update(uid):
-    """超管可改管理员含密码；普通管理员不能改管理员/超管。"""
     data = request.get_json()
-    if not data:
-        return jsonify({"error": "无数据"}), 400
-    db = get_db()
     try:
-        cur = db.cursor()
-        cur.execute("SELECT id, role FROM users WHERE id=%s", (uid,))
-        target = cur.fetchone()
-        if not target:
-            return jsonify({"error": "用户不存在"}), 404
-        my_id = session.get("user_id")
-        me_super = bool(session.get("is_superadmin"))
-        target_role = _norm_role(target.get("role"))
-
-        if uid != my_id:
-            err, code = _admin_peer_guard(uid, target_role)
-            if err:
-                return jsonify({"error": err}), code
-        else:
-            if "role" in data and _norm_role(data.get("role")) != target_role:
-                return jsonify({"error": "不能改自己的角色"}), 403
-            if "status" in data and int(data.get("status") or 0) != 1:
-                return jsonify({"error": "不能禁用自己"}), 403
-
-        new_role = _norm_role(data["role"]) if "role" in data else None
-        if new_role == "superadmin" and not me_super:
-            return jsonify({"error": "只有超管能设置超管角色"}), 403
-        if target_role == "superadmin" and not me_super:
-            return jsonify({"error": "不能修改超管"}), 403
-
-        sets, vals = [], []
-        if "username" in data:
-            sets.append("username=%s"); vals.append(data["username"])
-        if "email" in data:
-            sets.append("email=%s"); vals.append(data["email"])
-        if "password" in data and data["password"]:
-            if not me_super and _is_staff_role(target_role) and uid != my_id:
-                return jsonify({"error": "只有超管能改管理员密码"}), 403
-            pw = str(data["password"])
-            if len(pw) < 6:
-                return jsonify({"error": "密码至少6位"}), 400
-            sets.append("password=%s"); vals.append(hash_password(pw))
-        if new_role:
-            sets.append("role=%s"); vals.append(new_role)
-        if "status" in data:
-            sets.append("status=%s"); vals.append(data["status"])
-        if "points" in data and data["points"] is not None:
-            try:
-                pts = int(data["points"])
-                sets.append("points=%s"); vals.append(pts)
-            except Exception:
-                pass
-        if "telegram_id" in data:
-            if not me_super:
-                return jsonify({"error": "只有超管能改 Telegram ID"}), 403
-            tg = str(data.get("telegram_id") or "").strip()
-            if tg and not tg.isdigit():
-                return jsonify({"error": "Telegram ID 须为数字"}), 400
-            sets.append("telegram_id=%s")
-            vals.append(tg or None)
-        if not sets:
-            return jsonify({"error": "无有效字段"}), 400
-        sets.append("updated_at=NOW()")
-        vals.append(uid)
-        cur.execute(f"UPDATE users SET {','.join(sets)} WHERE id=%s", vals)
-        db.commit()
-        return jsonify({"ok": True, "affected": cur.rowcount})
+        payload, status = _user_account_service.update_user(
+            uid, data, actor_id=session.get("user_id"),
+            actor_is_superadmin=bool(session.get("is_superadmin")),
+        )
+        return jsonify(payload), status
     except pymysql.err.IntegrityError as e:
-        msg = str(e)
-        if "telegram" in msg.lower():
+        if "telegram" in str(e).lower():
             return jsonify({"error": "该 Telegram ID 已被其他账号绑定"}), 409
         return jsonify({"error": "用户名已存在"}), 409
-    finally:
-        db.close()
 
 
 @app.route("/api/users/<int:uid>", methods=["DELETE"])
 @admin_required
 def api_user_delete(uid):
-    """超管可删管理员；不能删超管、不能删自己。普通管理员只能删普通用户。"""
-    my_id = session.get("user_id")
-    if uid == my_id:
-        return jsonify({"error": "不能删除自己"}), 403
-    db = get_db()
-    try:
-        cur = db.cursor()
-        cur.execute("SELECT role FROM users WHERE id=%s", (uid,))
-        u = cur.fetchone()
-        if not u:
-            return jsonify({"error": "用户不存在"}), 404
-        err, code = _admin_peer_guard(uid, u.get("role"))
-        if err:
-            return jsonify({"error": err}), code
-        cur.execute("DELETE FROM users WHERE id=%s", (uid,))
-        db.commit()
-        return jsonify({"ok": True})
-    finally:
-        db.close()
+    payload, status = _user_account_service.delete_user(
+        uid, actor_id=session.get("user_id"),
+        actor_is_superadmin=bool(session.get("is_superadmin")),
+    )
+    return jsonify(payload), status
+
 
 @app.route("/api/users", methods=["POST"])
 @admin_required
 def api_user_add():
-    data = request.get_json() or {}
-    username = data.get("username", "").strip()
-    if not username:
-        return jsonify({"error": "用户名不能为空"}), 400
-    role = _norm_role(data.get("role", "user"))
-    me_super = bool(session.get("is_superadmin"))
-    if role == "superadmin" and not me_super:
-        return jsonify({"error": "只有超管能创建超管"}), 403
-    pw = (data.get("password") or "").strip()
-    db = get_db()
     try:
-        cur = db.cursor()
-        if pw:
-            if len(pw) < 6:
-                return jsonify({"error": "密码至少6位"}), 400
-            cur.execute(
-                "INSERT INTO users (username, email, role, status, password) VALUES (%s, %s, %s, %s, %s)",
-                (username, data.get("email", ""), role, 1, hash_password(pw)),
-            )
-        else:
-            cur.execute(
-                "INSERT INTO users (username, email, role, status) VALUES (%s, %s, %s, %s)",
-                (username, data.get("email", ""), role, 1),
-            )
-        db.commit()
-        return jsonify({"ok": True, "id": cur.lastrowid})
+        payload, status = _user_account_service.create_user(
+            request.get_json() or {},
+            actor_is_superadmin=bool(session.get("is_superadmin")),
+        )
+        return jsonify(payload), status
     except pymysql.err.IntegrityError:
+        username = (request.get_json() or {}).get("username", "")
         return jsonify({"error": f'用户名 "{username}" 已存在'}), 409
-    finally:
-        db.close()
 
 
 @app.route("/api/users/<int:uid>/github", methods=["POST"])
 @admin_required
 def api_user_bind_github(uid):
-    """管理员绑定/解绑 GitHub：传 {"github_id": "..."} 或 {"github_id": null}"""
     data = request.get_json() or {}
-    github_id = data.get("github_id")
-    db = get_db()
-    try:
-        cur = db.cursor()
-        cur.execute("SELECT role FROM users WHERE id=%s", (uid,))
-        u = cur.fetchone()
-        if not u:
-            return jsonify({"error": "用户不存在"}), 404
-        err, code = _admin_peer_guard(uid, u.get("role"))
-        if err:
-            return jsonify({"error": err}), code
-        if github_id:
-            cur.execute(
-                "UPDATE users SET github_id=%s WHERE id=%s",
-                (str(github_id), uid),
-            )
-        else:
-            cur.execute(
-                "UPDATE users SET github_id=NULL WHERE id=%s",
-                (uid,),
-            )
-        db.commit()
-        return jsonify({"ok": True})
-    finally:
-        db.close()
+    payload, status = _user_account_service.bind_github(
+        uid, data.get("github_id"), actor_id=session.get("user_id"),
+        actor_is_superadmin=bool(session.get("is_superadmin")),
+    )
+    return jsonify(payload), status
 
 
 @app.route("/api/user/bind_github", methods=["POST"])
 @csrf.exempt
 def api_user_bind_github_self():
-    """当前登录用户解绑 GitHub（绑定请走 /login/github?bind=1 OAuth）"""
     uid = session.get("user_id")
     if not uid:
         return jsonify({"error": "未登录"}), 401
     data = request.get_json() or {}
-    # 仅允许解绑；绑定必须走 GitHub OAuth，避免手填 ID
     if data.get("github_id") not in (None, "", False):
         return jsonify({"error": "请使用 GitHub 登录完成绑定", "oauth": "/login/github?bind=1&next=/profile"}), 400
-    db = get_db()
-    try:
-        cur = db.cursor()
-        cur.execute("UPDATE users SET github_id=NULL WHERE id=%s", (uid,))
-        db.commit()
-        return jsonify({"ok": True})
-    finally:
-        db.close()
+    _user_account_service.repository.set_github_id(uid, None)
+    return jsonify({"ok": True})
 
 
 @app.route("/api/user/profile", methods=["POST"])
 @csrf.exempt
 def api_user_update_profile():
-    """更新个人资料（昵称、邮箱）"""
     uid = session.get("user_id")
     if not uid:
         return jsonify({"error": "未登录"}), 401
-    data = request.get_json() or {}
-    nickname = str(data.get("nickname") or "").strip()[:50]
-    email = str(data.get("email") or "").strip()[:100]
-    db = get_db()
-    try:
-        cur = db.cursor()
-        cur.execute("UPDATE users SET nickname=%s, email=%s, updated_at=NOW() WHERE id=%s", (nickname or None, email or None, uid))
-        db.commit()
-        return jsonify({"ok": True, "message": "个人资料已更新"})
-    finally:
-        db.close()
+    payload, status = _user_account_service.update_profile(uid, request.get_json() or {})
+    return jsonify(payload), status
 
 
 @app.route("/api/user/change-password", methods=["POST"])
 @csrf.exempt
 def api_user_change_password():
-    """用户自行修改密码"""
     uid = session.get("user_id")
     if not uid:
         return jsonify({"error": "未登录"}), 401
-    data = request.get_json() or {}
-    old_pass = str(data.get("old_password") or "").strip()
-    new_pass = str(data.get("new_password") or "").strip()
-    if not old_pass or not new_pass:
-        return jsonify({"error": "请输入旧密码和新密码"}), 400
-    if len(new_pass) < 6:
-        return jsonify({"error": "新密码至少需要 6 个字符"}), 400
-    db = get_db()
-    try:
-        cur = db.cursor()
-        cur.execute("SELECT password FROM users WHERE id=%s", (uid,))
-        row = cur.fetchone()
-        if not row or not row.get("password"):
-            return jsonify({"error": "用户状态异常"}), 400
-        if not verify_password(old_pass, row["password"]):
-            return jsonify({"error": "原密码不正确"}), 400
-        new_hash = hash_password(new_pass)
-        cur.execute("UPDATE users SET password=%s, updated_at=NOW() WHERE id=%s", (new_hash, uid))
-        db.commit()
-        return jsonify({"ok": True, "message": "密码修改成功"})
-    finally:
-        db.close()
+    payload, status = _user_account_service.change_password(uid, request.get_json() or {})
+    return jsonify(payload), status
 
 
 from routes.public_pages import register_public_pages
