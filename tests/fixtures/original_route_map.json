@@ -1,0 +1,1081 @@
+[
+  {
+    "rule": "/",
+    "methods": [
+      "GET"
+    ],
+    "endpoint": "index"
+  },
+  {
+    "rule": "/admin",
+    "methods": [
+      "GET"
+    ],
+    "endpoint": "admin_page"
+  },
+  {
+    "rule": "/api-docs",
+    "methods": [
+      "GET"
+    ],
+    "endpoint": "api_docs_page"
+  },
+  {
+    "rule": "/api-docs.html",
+    "methods": [
+      "GET"
+    ],
+    "endpoint": "api_docs_page"
+  },
+  {
+    "rule": "/api/admin/announcements",
+    "methods": [
+      "GET"
+    ],
+    "endpoint": "api_admin_announcements"
+  },
+  {
+    "rule": "/api/admin/announcements",
+    "methods": [
+      "POST"
+    ],
+    "endpoint": "api_admin_announcements_create"
+  },
+  {
+    "rule": "/api/admin/announcements/<int:aid>",
+    "methods": [
+      "DELETE"
+    ],
+    "endpoint": "api_admin_announcements_delete"
+  },
+  {
+    "rule": "/api/admin/announcements/<int:aid>",
+    "methods": [
+      "POST"
+    ],
+    "endpoint": "api_admin_announcements_update"
+  },
+  {
+    "rule": "/api/admin/cleaner/preview",
+    "methods": [
+      "GET"
+    ],
+    "endpoint": "api_admin_cleaner_preview"
+  },
+  {
+    "rule": "/api/admin/cleaner/run",
+    "methods": [
+      "POST"
+    ],
+    "endpoint": "api_admin_cleaner_run"
+  },
+  {
+    "rule": "/api/admin/confirm_import",
+    "methods": [
+      "POST"
+    ],
+    "endpoint": "api_confirm_import"
+  },
+  {
+    "rule": "/api/admin/deadlinks/auto_clean",
+    "methods": [
+      "POST"
+    ],
+    "endpoint": "api_admin_auto_clean_run"
+  },
+  {
+    "rule": "/api/admin/deadlinks/auto_clean/preview",
+    "methods": [
+      "GET"
+    ],
+    "endpoint": "api_admin_auto_clean_preview"
+  },
+  {
+    "rule": "/api/admin/deadlinks/auto_scan",
+    "methods": [
+      "POST"
+    ],
+    "endpoint": "api_admin_deadlinks_auto_scan"
+  },
+  {
+    "rule": "/api/admin/deadlinks/bg_start",
+    "methods": [
+      "POST"
+    ],
+    "endpoint": "api_admin_deadlinks_bg_start"
+  },
+  {
+    "rule": "/api/admin/deadlinks/bg_status",
+    "methods": [
+      "GET"
+    ],
+    "endpoint": "api_admin_deadlinks_bg_status"
+  },
+  {
+    "rule": "/api/admin/deadlinks/bg_stop",
+    "methods": [
+      "POST"
+    ],
+    "endpoint": "api_admin_deadlinks_bg_stop"
+  },
+  {
+    "rule": "/api/admin/deadlinks/delete",
+    "methods": [
+      "POST"
+    ],
+    "endpoint": "api_admin_deadlinks_delete"
+  },
+  {
+    "rule": "/api/admin/deadlinks/list",
+    "methods": [
+      "GET"
+    ],
+    "endpoint": "api_admin_deadlinks_list"
+  },
+  {
+    "rule": "/api/admin/deadlinks/scan",
+    "methods": [
+      "POST"
+    ],
+    "endpoint": "api_admin_deadlinks_scan"
+  },
+  {
+    "rule": "/api/admin/deadlinks/sources",
+    "methods": [
+      "GET"
+    ],
+    "endpoint": "api_admin_deadlinks_sources"
+  },
+  {
+    "rule": "/api/admin/deadlinks/unchecked_count",
+    "methods": [
+      "GET"
+    ],
+    "endpoint": "api_admin_deadlinks_unchecked_count"
+  },
+  {
+    "rule": "/api/admin/dedup/rebuild",
+    "methods": [
+      "POST"
+    ],
+    "endpoint": "api_admin_dedup_rebuild"
+  },
+  {
+    "rule": "/api/admin/duplicates",
+    "methods": [
+      "GET"
+    ],
+    "endpoint": "api_admin_duplicates"
+  },
+  {
+    "rule": "/api/admin/duplicates/clean",
+    "methods": [
+      "POST"
+    ],
+    "endpoint": "api_admin_duplicates_clean"
+  },
+  {
+    "rule": "/api/admin/filter_words",
+    "methods": [
+      "GET"
+    ],
+    "endpoint": "api_filter_words"
+  },
+  {
+    "rule": "/api/admin/filter_words",
+    "methods": [
+      "POST"
+    ],
+    "endpoint": "api_filter_words_add"
+  },
+  {
+    "rule": "/api/admin/filter_words/<int:fid>",
+    "methods": [
+      "DELETE"
+    ],
+    "endpoint": "api_filter_words_del"
+  },
+  {
+    "rule": "/api/admin/import_queue",
+    "methods": [
+      "GET"
+    ],
+    "endpoint": "api_admin_import_queue"
+  },
+  {
+    "rule": "/api/admin/import_queue/<int:qid>",
+    "methods": [
+      "DELETE"
+    ],
+    "endpoint": "api_admin_import_queue_delete"
+  },
+  {
+    "rule": "/api/admin/import_queue/clear",
+    "methods": [
+      "POST"
+    ],
+    "endpoint": "api_admin_import_queue_clear"
+  },
+  {
+    "rule": "/api/admin/import_queue/retry",
+    "methods": [
+      "POST"
+    ],
+    "endpoint": "api_admin_import_retry"
+  },
+  {
+    "rule": "/api/admin/logs",
+    "methods": [
+      "GET"
+    ],
+    "endpoint": "api_operation_logs"
+  },
+  {
+    "rule": "/api/admin/logs/clear",
+    "methods": [
+      "POST"
+    ],
+    "endpoint": "api_admin_logs_clear"
+  },
+  {
+    "rule": "/api/admin/multi-crawl",
+    "methods": [
+      "POST"
+    ],
+    "endpoint": "api_multi_crawl"
+  },
+  {
+    "rule": "/api/admin/multi-crawl/status",
+    "methods": [
+      "GET"
+    ],
+    "endpoint": "api_multi_crawl_status"
+  },
+  {
+    "rule": "/api/admin/omdb/crawl",
+    "methods": [
+      "POST"
+    ],
+    "endpoint": "api_omdb_crawl"
+  },
+  {
+    "rule": "/api/admin/omdb/status",
+    "methods": [
+      "GET"
+    ],
+    "endpoint": "api_omdb_status"
+  },
+  {
+    "rule": "/api/admin/pending_imports",
+    "methods": [
+      "GET"
+    ],
+    "endpoint": "api_pending_imports"
+  },
+  {
+    "rule": "/api/admin/points/adjust",
+    "methods": [
+      "POST"
+    ],
+    "endpoint": "api_admin_points_adjust"
+  },
+  {
+    "rule": "/api/admin/points/logs",
+    "methods": [
+      "GET"
+    ],
+    "endpoint": "api_admin_points_logs"
+  },
+  {
+    "rule": "/api/admin/process_queue",
+    "methods": [
+      "POST"
+    ],
+    "endpoint": "api_admin_process_queue"
+  },
+  {
+    "rule": "/api/admin/resources",
+    "methods": [
+      "GET"
+    ],
+    "endpoint": "api_admin_resources"
+  },
+  {
+    "rule": "/api/admin/resources/<int:rid>",
+    "methods": [
+      "POST"
+    ],
+    "endpoint": "api_admin_resource_update"
+  },
+  {
+    "rule": "/api/admin/resources/<int:rid>/check",
+    "methods": [
+      "POST"
+    ],
+    "endpoint": "api_admin_resource_check_one"
+  },
+  {
+    "rule": "/api/admin/resources/batch",
+    "methods": [
+      "POST"
+    ],
+    "endpoint": "api_admin_resources_batch"
+  },
+  {
+    "rule": "/api/admin/search_logs",
+    "methods": [
+      "GET"
+    ],
+    "endpoint": "api_admin_search_logs"
+  },
+  {
+    "rule": "/api/admin/search_logs/<int:sid>",
+    "methods": [
+      "DELETE"
+    ],
+    "endpoint": "api_admin_search_logs_delete"
+  },
+  {
+    "rule": "/api/admin/search_logs/cleanup",
+    "methods": [
+      "POST"
+    ],
+    "endpoint": "api_admin_search_logs_cleanup"
+  },
+  {
+    "rule": "/api/admin/settings",
+    "methods": [
+      "GET"
+    ],
+    "endpoint": "api_admin_settings"
+  },
+  {
+    "rule": "/api/admin/settings",
+    "methods": [
+      "POST"
+    ],
+    "endpoint": "api_admin_settings_update"
+  },
+  {
+    "rule": "/api/admin/sources",
+    "methods": [
+      "GET"
+    ],
+    "endpoint": "api_admin_sources"
+  },
+  {
+    "rule": "/api/admin/sources",
+    "methods": [
+      "POST"
+    ],
+    "endpoint": "api_admin_sources_create"
+  },
+  {
+    "rule": "/api/admin/sources/<int:sid>",
+    "methods": [
+      "DELETE"
+    ],
+    "endpoint": "api_admin_sources_delete"
+  },
+  {
+    "rule": "/api/admin/sources/<int:sid>",
+    "methods": [
+      "POST"
+    ],
+    "endpoint": "api_admin_sources_update"
+  },
+  {
+    "rule": "/api/admin/stats/dashboard",
+    "methods": [
+      "GET"
+    ],
+    "endpoint": "api_admin_dashboard"
+  },
+  {
+    "rule": "/api/admin/sub_push/check",
+    "methods": [
+      "POST"
+    ],
+    "endpoint": "api_admin_sub_push_check"
+  },
+  {
+    "rule": "/api/admin/system/flush_cache",
+    "methods": [
+      "POST"
+    ],
+    "endpoint": "api_admin_system_flush_cache"
+  },
+  {
+    "rule": "/api/admin/telegram/webhook",
+    "methods": [
+      "POST"
+    ],
+    "endpoint": "api_admin_telegram_webhook"
+  },
+  {
+    "rule": "/api/admin/test_apis",
+    "methods": [
+      "GET"
+    ],
+    "endpoint": "api_admin_test_apis"
+  },
+  {
+    "rule": "/api/admin/tmdb/crawl",
+    "methods": [
+      "POST"
+    ],
+    "endpoint": "api_tmdb_crawl"
+  },
+  {
+    "rule": "/api/admin/tmdb/status",
+    "methods": [
+      "GET"
+    ],
+    "endpoint": "api_tmdb_status"
+  },
+  {
+    "rule": "/api/announcements",
+    "methods": [
+      "GET"
+    ],
+    "endpoint": "api_announcements"
+  },
+  {
+    "rule": "/api/auth/email/register",
+    "methods": [
+      "POST"
+    ],
+    "endpoint": "api_email_register"
+  },
+  {
+    "rule": "/api/auth/email/reset-password",
+    "methods": [
+      "POST"
+    ],
+    "endpoint": "api_email_reset_password"
+  },
+  {
+    "rule": "/api/auth/email/send-code",
+    "methods": [
+      "POST"
+    ],
+    "endpoint": "api_email_send_code"
+  },
+  {
+    "rule": "/api/auth/telegram/login-code",
+    "methods": [
+      "POST"
+    ],
+    "endpoint": "api_telegram_login_code"
+  },
+  {
+    "rule": "/api/auth/telegram/login-complete",
+    "methods": [
+      "POST"
+    ],
+    "endpoint": "api_telegram_login_complete"
+  },
+  {
+    "rule": "/api/auth/telegram/login-poll",
+    "methods": [
+      "GET"
+    ],
+    "endpoint": "api_telegram_login_poll"
+  },
+  {
+    "rule": "/api/autocomplete",
+    "methods": [
+      "GET"
+    ],
+    "endpoint": "api_autocomplete"
+  },
+  {
+    "rule": "/api/change_password",
+    "methods": [
+      "POST"
+    ],
+    "endpoint": "api_change_password"
+  },
+  {
+    "rule": "/api/click/<int:rid>",
+    "methods": [
+      "POST"
+    ],
+    "endpoint": "api_click"
+  },
+  {
+    "rule": "/api/csrf-token",
+    "methods": [
+      "GET"
+    ],
+    "endpoint": "api_csrf_token"
+  },
+  {
+    "rule": "/api/docs",
+    "methods": [
+      "GET"
+    ],
+    "endpoint": "api_docs"
+  },
+  {
+    "rule": "/api/favorites",
+    "methods": [
+      "GET"
+    ],
+    "endpoint": "api_favorites"
+  },
+  {
+    "rule": "/api/favorites",
+    "methods": [
+      "POST"
+    ],
+    "endpoint": "api_fav_add"
+  },
+  {
+    "rule": "/api/favorites/<int:rid>",
+    "methods": [
+      "DELETE"
+    ],
+    "endpoint": "api_fav_del"
+  },
+  {
+    "rule": "/api/growth",
+    "methods": [
+      "GET"
+    ],
+    "endpoint": "api_growth"
+  },
+  {
+    "rule": "/api/health",
+    "methods": [
+      "GET"
+    ],
+    "endpoint": "api_health"
+  },
+  {
+    "rule": "/api/home/availability",
+    "methods": [
+      "POST"
+    ],
+    "endpoint": "api_home_availability"
+  },
+  {
+    "rule": "/api/home/personal",
+    "methods": [
+      "GET"
+    ],
+    "endpoint": "api_home_personal"
+  },
+  {
+    "rule": "/api/home/posters",
+    "methods": [
+      "POST"
+    ],
+    "endpoint": "api_home_posters"
+  },
+  {
+    "rule": "/api/home/title_detail",
+    "methods": [
+      "GET"
+    ],
+    "endpoint": "api_home_title_detail"
+  },
+  {
+    "rule": "/api/hot_searches",
+    "methods": [
+      "GET"
+    ],
+    "endpoint": "api_hot_searches"
+  },
+  {
+    "rule": "/api/img_proxy",
+    "methods": [
+      "GET"
+    ],
+    "endpoint": "img_proxy"
+  },
+  {
+    "rule": "/api/import",
+    "methods": [
+      "POST"
+    ],
+    "endpoint": "api_import"
+  },
+  {
+    "rule": "/api/import_status",
+    "methods": [
+      "GET"
+    ],
+    "endpoint": "api_import_status"
+  },
+  {
+    "rule": "/api/keywords",
+    "methods": [
+      "GET"
+    ],
+    "endpoint": "api_keywords"
+  },
+  {
+    "rule": "/api/me",
+    "methods": [
+      "GET"
+    ],
+    "endpoint": "api_me"
+  },
+  {
+    "rule": "/api/online_results",
+    "methods": [
+      "GET"
+    ],
+    "endpoint": "api_online_results"
+  },
+  {
+    "rule": "/api/online_status",
+    "methods": [
+      "GET"
+    ],
+    "endpoint": "api_online_status"
+  },
+  {
+    "rule": "/api/recommendations",
+    "methods": [
+      "GET"
+    ],
+    "endpoint": "api_recommendations"
+  },
+  {
+    "rule": "/api/resource/<int:rid>/detail",
+    "methods": [
+      "GET"
+    ],
+    "endpoint": "api_resource_detail"
+  },
+  {
+    "rule": "/api/resource/<int:rid>/report_dead",
+    "methods": [
+      "POST"
+    ],
+    "endpoint": "api_report_dead"
+  },
+  {
+    "rule": "/api/resource/<int:rid>/share",
+    "methods": [
+      "POST"
+    ],
+    "endpoint": "api_resource_share"
+  },
+  {
+    "rule": "/api/resources",
+    "methods": [
+      "GET"
+    ],
+    "endpoint": "api_resources"
+  },
+  {
+    "rule": "/api/resources/aggregate",
+    "methods": [
+      "GET"
+    ],
+    "endpoint": "api_resources_aggregate"
+  },
+  {
+    "rule": "/api/search_history",
+    "methods": [
+      "DELETE"
+    ],
+    "endpoint": "api_search_hist_clear"
+  },
+  {
+    "rule": "/api/search_history",
+    "methods": [
+      "GET"
+    ],
+    "endpoint": "api_search_hist"
+  },
+  {
+    "rule": "/api/search_history",
+    "methods": [
+      "POST"
+    ],
+    "endpoint": "api_search_hist_add"
+  },
+  {
+    "rule": "/api/search_log",
+    "methods": [
+      "POST"
+    ],
+    "endpoint": "api_search_log"
+  },
+  {
+    "rule": "/api/site-settings",
+    "methods": [
+      "GET"
+    ],
+    "endpoint": "api_site_settings"
+  },
+  {
+    "rule": "/api/sources",
+    "methods": [
+      "GET"
+    ],
+    "endpoint": "api_sources"
+  },
+  {
+    "rule": "/api/src_tags",
+    "methods": [
+      "GET"
+    ],
+    "endpoint": "api_src_tags"
+  },
+  {
+    "rule": "/api/stats",
+    "methods": [
+      "GET"
+    ],
+    "endpoint": "api_stats"
+  },
+  {
+    "rule": "/api/subscriptions",
+    "methods": [
+      "GET"
+    ],
+    "endpoint": "api_subscriptions"
+  },
+  {
+    "rule": "/api/subscriptions",
+    "methods": [
+      "POST"
+    ],
+    "endpoint": "api_subscription_add"
+  },
+  {
+    "rule": "/api/subscriptions/<int:sid>",
+    "methods": [
+      "DELETE"
+    ],
+    "endpoint": "api_subscription_del"
+  },
+  {
+    "rule": "/api/subscriptions/new_count",
+    "methods": [
+      "GET"
+    ],
+    "endpoint": "api_subscriptions_new_count"
+  },
+  {
+    "rule": "/api/telegram/bot-webhook/<secret>",
+    "methods": [
+      "POST"
+    ],
+    "endpoint": "api_telegram_bot_webhook"
+  },
+  {
+    "rule": "/api/telegram/login-config",
+    "methods": [
+      "GET"
+    ],
+    "endpoint": "api_telegram_login_config"
+  },
+  {
+    "rule": "/api/tmdb/discover",
+    "methods": [
+      "GET"
+    ],
+    "endpoint": "api_tmdb_discover"
+  },
+  {
+    "rule": "/api/tmdb/trending",
+    "methods": [
+      "GET"
+    ],
+    "endpoint": "api_tmdb_trending"
+  },
+  {
+    "rule": "/api/user/bind-email",
+    "methods": [
+      "POST"
+    ],
+    "endpoint": "api_user_bind_email"
+  },
+  {
+    "rule": "/api/user/bind_github",
+    "methods": [
+      "POST"
+    ],
+    "endpoint": "api_user_bind_github_self"
+  },
+  {
+    "rule": "/api/user/change-password",
+    "methods": [
+      "POST"
+    ],
+    "endpoint": "api_user_change_password"
+  },
+  {
+    "rule": "/api/user/checkin",
+    "methods": [
+      "POST"
+    ],
+    "endpoint": "api_user_checkin"
+  },
+  {
+    "rule": "/api/user/checkin/status",
+    "methods": [
+      "GET"
+    ],
+    "endpoint": "api_user_checkin_status"
+  },
+  {
+    "rule": "/api/user/me",
+    "methods": [
+      "GET"
+    ],
+    "endpoint": "api_user_me"
+  },
+  {
+    "rule": "/api/user/points/logs",
+    "methods": [
+      "GET"
+    ],
+    "endpoint": "api_user_point_logs"
+  },
+  {
+    "rule": "/api/user/profile",
+    "methods": [
+      "POST"
+    ],
+    "endpoint": "api_user_update_profile"
+  },
+  {
+    "rule": "/api/user/telegram/bind-code",
+    "methods": [
+      "POST"
+    ],
+    "endpoint": "api_telegram_bind_code"
+  },
+  {
+    "rule": "/api/user/telegram/unbind",
+    "methods": [
+      "POST"
+    ],
+    "endpoint": "api_telegram_unbind"
+  },
+  {
+    "rule": "/api/users",
+    "methods": [
+      "GET"
+    ],
+    "endpoint": "api_users"
+  },
+  {
+    "rule": "/api/users",
+    "methods": [
+      "POST"
+    ],
+    "endpoint": "api_user_add"
+  },
+  {
+    "rule": "/api/users/<int:uid>",
+    "methods": [
+      "DELETE"
+    ],
+    "endpoint": "api_user_delete"
+  },
+  {
+    "rule": "/api/users/<int:uid>",
+    "methods": [
+      "POST"
+    ],
+    "endpoint": "api_user_update"
+  },
+  {
+    "rule": "/api/users/<int:uid>/github",
+    "methods": [
+      "POST"
+    ],
+    "endpoint": "api_user_bind_github"
+  },
+  {
+    "rule": "/api/visit",
+    "methods": [
+      "GET"
+    ],
+    "endpoint": "api_visit_get"
+  },
+  {
+    "rule": "/api/visit",
+    "methods": [
+      "POST"
+    ],
+    "endpoint": "api_visit_track"
+  },
+  {
+    "rule": "/api/watchlist",
+    "methods": [
+      "GET"
+    ],
+    "endpoint": "api_watchlist"
+  },
+  {
+    "rule": "/api/watchlist",
+    "methods": [
+      "POST"
+    ],
+    "endpoint": "api_watchlist_add"
+  },
+  {
+    "rule": "/api/watchlist/<int:tmdb_id>",
+    "methods": [
+      "DELETE"
+    ],
+    "endpoint": "api_watchlist_del"
+  },
+  {
+    "rule": "/disclaimer",
+    "methods": [
+      "GET"
+    ],
+    "endpoint": "page_terms"
+  },
+  {
+    "rule": "/favicon.ico",
+    "methods": [
+      "GET"
+    ],
+    "endpoint": "favicon"
+  },
+  {
+    "rule": "/favicon.svg",
+    "methods": [
+      "GET"
+    ],
+    "endpoint": "favicon"
+  },
+  {
+    "rule": "/login",
+    "methods": [
+      "GET",
+      "POST"
+    ],
+    "endpoint": "login_page"
+  },
+  {
+    "rule": "/login/github",
+    "methods": [
+      "GET"
+    ],
+    "endpoint": "github_login"
+  },
+  {
+    "rule": "/login/github/callback",
+    "methods": [
+      "GET"
+    ],
+    "endpoint": "github_callback"
+  },
+  {
+    "rule": "/login/telegram",
+    "methods": [
+      "POST"
+    ],
+    "endpoint": "login_telegram"
+  },
+  {
+    "rule": "/login/telegram/callback",
+    "methods": [
+      "GET"
+    ],
+    "endpoint": "login_telegram_callback"
+  },
+  {
+    "rule": "/logout",
+    "methods": [
+      "GET"
+    ],
+    "endpoint": "logout"
+  },
+  {
+    "rule": "/manifest.webmanifest",
+    "methods": [
+      "GET"
+    ],
+    "endpoint": "web_manifest"
+  },
+  {
+    "rule": "/profile",
+    "methods": [
+      "GET"
+    ],
+    "endpoint": "profile_page"
+  },
+  {
+    "rule": "/profile.html",
+    "methods": [
+      "GET"
+    ],
+    "endpoint": "profile_page"
+  },
+  {
+    "rule": "/register",
+    "methods": [
+      "POST"
+    ],
+    "endpoint": "api_register"
+  },
+  {
+    "rule": "/robots.txt",
+    "methods": [
+      "GET"
+    ],
+    "endpoint": "robots_txt"
+  },
+  {
+    "rule": "/s/<token>",
+    "methods": [
+      "GET"
+    ],
+    "endpoint": "api_shared_resource"
+  },
+  {
+    "rule": "/site-settings.js",
+    "methods": [
+      "GET"
+    ],
+    "endpoint": "site_settings_js"
+  },
+  {
+    "rule": "/sitemap.xml",
+    "methods": [
+      "GET"
+    ],
+    "endpoint": "sitemap_xml"
+  },
+  {
+    "rule": "/static/<path:filename>",
+    "methods": [
+      "GET"
+    ],
+    "endpoint": "static"
+  },
+  {
+    "rule": "/static/<path:filename>",
+    "methods": [
+      "GET"
+    ],
+    "endpoint": "static_files"
+  },
+  {
+    "rule": "/sw.js",
+    "methods": [
+      "GET"
+    ],
+    "endpoint": "service_worker"
+  },
+  {
+    "rule": "/terms",
+    "methods": [
+      "GET"
+    ],
+    "endpoint": "page_terms"
+  }
+]
