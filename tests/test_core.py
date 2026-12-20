@@ -13,8 +13,76 @@ os.environ.setdefault("DB_PASSWORD", "x")
 os.environ.setdefault("SECRET_KEY", "test-secret")
 os.environ.setdefault("ADMIN_USER", "test")
 os.environ.setdefault("ADMIN_PASS", "test")
+os.environ.setdefault("DB_HOST", "127.0.0.1")
+os.environ.setdefault("DB_USER", "root")
+os.environ.setdefault("DB_NAME", "pan_resource")
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+
+def _install_mysql_stub():
+    """app.py 在 import 期用 PooledDB(mincached=3) 预连 MySQL。
+
+    核心单测只覆盖纯函数，不应依赖外部 MySQL/Redis。这里把 pymysql.connect
+    换成内存假连接，让 import app 在无数据库的 CI / 本地环境也能完成。
+    """
+    import pymysql
+
+    if getattr(pymysql.connect, "_resource_web_stub", False):
+        return
+
+    class _FakeCursor:
+        def execute(self, *args, **kwargs):
+            return 0
+
+        def executemany(self, *args, **kwargs):
+            return 0
+
+        def fetchone(self):
+            return None
+
+        def fetchall(self):
+            return []
+
+        def close(self):
+            return None
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            return False
+
+    class _FakeConnection:
+        def cursor(self, *args, **kwargs):
+            return _FakeCursor()
+
+        def ping(self, *args, **kwargs):
+            return True
+
+        def commit(self):
+            return None
+
+        def rollback(self):
+            return None
+
+        def close(self):
+            return None
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            return False
+
+    def _fake_connect(*args, **kwargs):
+        return _FakeConnection()
+
+    _fake_connect._resource_web_stub = True
+    pymysql.connect = _fake_connect
+
+
+_install_mysql_stub()
 
 
 class TestPassword(unittest.TestCase):
