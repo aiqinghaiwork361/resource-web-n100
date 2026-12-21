@@ -216,7 +216,9 @@ def db_session():
 from repositories.settings import SettingsRepository
 from services.settings_service import SettingsService
 
-_settings_service = SettingsService(SettingsRepository(get_db), os.environ)
+_settings_service = SettingsService(
+    SettingsRepository(get_db), os.environ, mask_secret=lambda value: _mask_secret(value)
+)
 
 
 def _get_tmdb_api_key():
@@ -2631,184 +2633,8 @@ def api_visit_get():
     return jsonify({"total": total, "today": today})
 
 
-# ==================== API: 网盘分类标签 ====================
-@app.route("/api/src_tags")
-def api_src_tags():
-    """获取按关键词搜索结果的网盘来源分布"""
-    query = request.args.get("q", "").strip()
-    db = get_db()
-    try:
-        cur = db.cursor()
-        if query:
-            cur.execute(
-                "SELECT source, COUNT(*) as cnt FROM resources "
-                "WHERE (title LIKE %s OR keyword LIKE %s OR note LIKE %s) "
-                "GROUP BY source ORDER BY cnt DESC",
-                (f"%{query}%", f"%{query}%", f"%{query}%"),
-            )
-        else:
-            cur.execute(
-                "SELECT source, COUNT(*) as cnt FROM resources "
-                "GROUP BY source ORDER BY cnt DESC"
-            )
-        tags = [{"source": r["source"], "cnt": r["cnt"]} for r in cur.fetchall()]
-        return jsonify({"ok": True, "tags": tags})
-    finally:
-        db.close()
-
-
-# ==================== API: 资源列表 ====================
-@app.route("/api/resources")
-def api_resources():
-    page = request.args.get("page", 1, type=int)
-    per_page = min(request.args.get("per_page", 20, type=int), 100)
-    query = request.args.get("q", "").strip()
-    filter_type = request.args.get("filter", "all")
-    source_filter = request.args.get("source", "all")
-
-    cache_key = _make_cache_key("resources", query, filter_type, source_filter, page, per_page)
-    try:
-        cached = get_redis().get(cache_key)
-        if cached:
-            return jsonify(json.loads(cached))
-    except Exception:
-        pass
-
-    offset = (page - 1) * per_page
-    db = get_db()
-    try:
-        cur = db.cursor()
-        conditions, params = [], []
-        use_fulltext = False
-
-        if query:
-            # FULLTEXT 命中 title/note（ft_title_note 索引）
-            # 不用 OR keyword LIKE —— OR 会让 MySQL 放弃 FULLTEXT 索引走全表扫描
-            use_fulltext = True
-            conditions.append("MATCH(title, note) AGAINST(%s IN BOOLEAN MODE)")
-            params.append(f"+{query}*")
-
-            # 记录搜索日志
-            try:
-                log_db = get_db()
-                log_cur = log_db.cursor()
-                log_cur.execute(
-                    "INSERT INTO search_logs (keyword, ip, user_id) VALUES (%s, %s, %s)",
-                    (query, request.remote_addr, session.get("user_id"))
-                )
-                log_db.commit()
-                log_db.close()
-            except Exception:
-                pass
-
-        if filter_type != "all":
-            if filter_type in ["电影", "剧集", "动漫", "综艺"]:
-                conditions.append("type = %s")
-                params.append(filter_type)
-            elif filter_type in ["4K", "1080P", "720P"]:
-                conditions.append("quality = %s")
-                params.append(filter_type)
-
-        if source_filter != "all":
-            conditions.append("source = %s")
-            params.append(source_filter)
-
-        # 过滤失效链接：link_status='dead' 的不展示
-        conditions.append("(link_status IS NULL OR link_status != 'dead')")
-
-        # COUNT 不带过滤词（74 个 NOT LIKE 全表扫 2.7s），过滤词只在列表里用
-        # total 会比实际显示略多（含被过滤资源），首页可接受
-        count_where = ("WHERE " + " AND ".join(conditions)) if conditions else ""
-        count_params = list(params)
-
-        # 过滤词：排除含过滤词的资源（仅列表查询用）
-        f_sql, f_params = _filter_words_condition(cur)
-        if f_sql:
-            conditions.append(f_sql)
-            params.extend(f_params)
-
-        where = ("WHERE " + " AND ".join(conditions)) if conditions else ""
-
-        # COUNT 单独长缓存（10 分钟）—— 首页不强求精确 total
-        count_cache_key = _make_cache_key("rcount", query, filter_type, source_filter)
-        total = None
-        try:
-            cached_total = get_redis().get(count_cache_key)
-            if cached_total:
-                total = int(cached_total)
-        except Exception:
-            pass
-        if total is None:
-            cur.execute(f"SELECT COUNT(*) as total FROM resources {count_where}", count_params)
-            total = cur.fetchone()["total"]
-            try:
-                get_redis().setex(count_cache_key, 600, str(total))
-            except Exception:
-                pass
-        total_pages = max(1, (total + per_page - 1) // per_page)
-
-        if query:
-            like = f"%{query}%"
-            cur.execute(
-                f"""SELECT id, keyword, source, url, title, note, password,
-                       quality, type, year, rating, datetime, created_at
-                FROM resources {where}
-                ORDER BY
-                  CASE
-                    WHEN title LIKE %s THEN 0
-                    WHEN IFNULL(note,'') LIKE %s THEN 1
-                    WHEN keyword LIKE %s THEN 2
-                    ELSE 3
-                  END,
-                  created_at DESC
-                LIMIT %s OFFSET %s""",
-                params + [like, like, like, per_page, offset],
-            )
-        else:
-            cur.execute(
-                f"""SELECT id, keyword, source, url, title, note, password,
-                       quality, type, year, rating, datetime, created_at
-                FROM resources {where}
-                ORDER BY created_at DESC
-                LIMIT %s OFFSET %s""",
-                params + [per_page, offset],
-            )
-        # 访客（未登录）剥离网盘提取码；已登录用户不受影响。见审计 P0 REQUIRE_LOGIN=0
-        items = _mask_secrets(cur.fetchall())
-
-        payload = {
-            "items": items,
-            "total": total,
-            "page": page,
-            "per_page": per_page,
-            "total_pages": total_pages,
-            "importing": False,
-        }
-        # v20260807_153309 (Step1 重构): 简化在线搜索触发逻辑
-        # 1) 不在 api_resources 副作用里跑 _auto_import_trigger（避免每次搜索都查 import_queue）
-        # 2) 仅当 DB 0 条 或 Redis 状态缺失时 才启动在线搜索
-        # 3) _should_run_online_search 已经有冷却逻辑（10 分钟内不重复搜）
-        if query and total == 0 and _should_run_online_search(query):
-            import threading as _t
-            _t.Thread(target=_async_online_search, args=(query, per_page), daemon=True).start()
-            payload["importing"] = True
-        # v20260818: 缓存 30s → 300s，写库时失效；COUNT 单独 10 分钟
-        try:
-            get_redis().setex(cache_key, 300, json.dumps(payload, ensure_ascii=False, default=_json_default))
-        except Exception as e:
-            app.logger.warning("resources 缓存写入失败: %s: %s", type(e).__name__, e)
-        return jsonify(payload)
-    finally:
-        db.close()
-
-
-# ==================== API: 来源统计 ====================
-def _merge_source(src):
-    """把 plugin:xxx 归类到主网盘类型"""
-    if src.startswith("plugin:"):
-        return "other"
-    return src
-
+# Public resource catalog/detail/source-tag routes are registered after the
+# online-search helpers they depend on.
 _FW_CACHE_KEY = "_filter_words"
 _FW_CACHE_TTL = 300  # 300秒缓存
 
@@ -2844,44 +2670,6 @@ def _filter_words_condition(cur):
     直接利用 DB 层新增的 is_filtered = 0 字段查询。
     """
     return "is_filtered = 0", []
-
-
-@app.route("/api/sources")
-def api_sources():
-    """获取各来源统计，支持 ?q= 搜索词过滤，插件自动归类"""
-    query = request.args.get("q", "").strip()
-    db = get_db()
-    try:
-        cur = db.cursor()
-        f_sql, f_params = _filter_words_condition(cur)
-        f_where = "AND " + f_sql if f_sql else ""
-
-        if query:
-            cur.execute(
-                "SELECT source, COUNT(*) as count FROM resources "
-                "WHERE (title LIKE %s OR note LIKE %s) " + f_where + " "
-                "GROUP BY source ORDER BY count DESC",
-                [f"%{query}%", f"%{query}%"] + f_params,
-            )
-        else:
-            cur.execute(
-                "SELECT source, COUNT(*) as count FROM resources "
-                "WHERE 1=1 " + f_where + " "
-                "GROUP BY source ORDER BY count DESC",
-                f_params,
-            )
-        rows = cur.fetchall()
-
-        # 合并 plugin:xxx 到主类型
-        merged = {}
-        for r in rows:
-            key = _merge_source(r["source"])
-            merged[key] = merged.get(key, 0) + r["count"]
-
-        result = [{"source": k, "count": v} for k, v in sorted(merged.items(), key=lambda x: -x[1])]
-        return jsonify(result)
-    finally:
-        db.close()
 
 
 # ==================== API: 关键词统计 ====================
@@ -3077,6 +2865,24 @@ def _async_online_search(keyword, limit=20):
         except Exception:
             pass
         print(f"[async-search] error for '{keyword}': {e}")
+
+
+from repositories.resources import ResourceRepository
+from services.resource_service import ResourceService, start_online_search_thread
+from routes.resources import register_resource_routes
+
+_resource_service = ResourceService(
+    ResourceRepository(get_db),
+    get_redis=get_redis,
+    make_cache_key=_make_cache_key,
+    json_default=_json_default,
+    filter_words_condition=_filter_words_condition,
+    should_run_online_search=_should_run_online_search,
+    start_online_search=lambda query, per_page: start_online_search_thread(
+        _async_online_search, query, per_page),
+    logger=app.logger,
+)
+register_resource_routes(app, service=_resource_service)
 
 
 @app.route("/api/online_status")
@@ -3288,6 +3094,7 @@ def admin_page():
 # ==================== 用户账户 API：HTTP 层 ====================
 from repositories.user_accounts import UserAccountRepository
 from services.user_account_service import UserAccountService
+from routes.user_accounts import register_user_account_routes
 
 _user_account_service = UserAccountService(
     UserAccountRepository(get_db, pymysql.cursors.DictCursor),
@@ -3297,114 +3104,15 @@ _user_account_service = UserAccountService(
     hash_password=hash_password,
     verify_password=verify_password,
 )
-
-
-@app.route("/api/users")
-@admin_required
-def api_users():
-    page = request.args.get("page", 1, type=int)
-    per_page = request.args.get("per_page", 20, type=int)
-    result = _user_account_service.list_users(
-        actor_id=session.get("user_id"),
-        actor_is_superadmin=bool(session.get("is_superadmin")),
-        query=(request.args.get("q") or "").strip(),
-        role=(request.args.get("role") or "").strip(),
-        page=page, per_page=per_page,
-    )
-    session_user = result.pop("session_user", None)
-    if session_user:
-        role = session_user["role"]
-        session["role"] = role
-        session["is_admin"] = _is_staff_role(role)
-        session["is_superadmin"] = _is_superadmin_role(role)
-        if session_user.get("username"):
-            session["username"] = session_user["username"]
-    result["page"] = page
-    return jsonify(result)
-
-
-@app.route("/api/users/<int:uid>", methods=["POST"])
-@admin_required
-def api_user_update(uid):
-    data = request.get_json()
-    try:
-        payload, status = _user_account_service.update_user(
-            uid, data, actor_id=session.get("user_id"),
-            actor_is_superadmin=bool(session.get("is_superadmin")),
-        )
-        return jsonify(payload), status
-    except pymysql.err.IntegrityError as e:
-        if "telegram" in str(e).lower():
-            return jsonify({"error": "该 Telegram ID 已被其他账号绑定"}), 409
-        return jsonify({"error": "用户名已存在"}), 409
-
-
-@app.route("/api/users/<int:uid>", methods=["DELETE"])
-@admin_required
-def api_user_delete(uid):
-    payload, status = _user_account_service.delete_user(
-        uid, actor_id=session.get("user_id"),
-        actor_is_superadmin=bool(session.get("is_superadmin")),
-    )
-    return jsonify(payload), status
-
-
-@app.route("/api/users", methods=["POST"])
-@admin_required
-def api_user_add():
-    try:
-        payload, status = _user_account_service.create_user(
-            request.get_json() or {},
-            actor_is_superadmin=bool(session.get("is_superadmin")),
-        )
-        return jsonify(payload), status
-    except pymysql.err.IntegrityError:
-        username = (request.get_json() or {}).get("username", "")
-        return jsonify({"error": f'用户名 "{username}" 已存在'}), 409
-
-
-@app.route("/api/users/<int:uid>/github", methods=["POST"])
-@admin_required
-def api_user_bind_github(uid):
-    data = request.get_json() or {}
-    payload, status = _user_account_service.bind_github(
-        uid, data.get("github_id"), actor_id=session.get("user_id"),
-        actor_is_superadmin=bool(session.get("is_superadmin")),
-    )
-    return jsonify(payload), status
-
-
-@app.route("/api/user/bind_github", methods=["POST"])
-@csrf.exempt
-def api_user_bind_github_self():
-    uid = session.get("user_id")
-    if not uid:
-        return jsonify({"error": "未登录"}), 401
-    data = request.get_json() or {}
-    if data.get("github_id") not in (None, "", False):
-        return jsonify({"error": "请使用 GitHub 登录完成绑定", "oauth": "/login/github?bind=1&next=/profile"}), 400
-    _user_account_service.repository.set_github_id(uid, None)
-    return jsonify({"ok": True})
-
-
-@app.route("/api/user/profile", methods=["POST"])
-@csrf.exempt
-def api_user_update_profile():
-    uid = session.get("user_id")
-    if not uid:
-        return jsonify({"error": "未登录"}), 401
-    payload, status = _user_account_service.update_profile(uid, request.get_json() or {})
-    return jsonify(payload), status
-
-
-@app.route("/api/user/change-password", methods=["POST"])
-@csrf.exempt
-def api_user_change_password():
-    uid = session.get("user_id")
-    if not uid:
-        return jsonify({"error": "未登录"}), 401
-    payload, status = _user_account_service.change_password(uid, request.get_json() or {})
-    return jsonify(payload), status
+register_user_account_routes(
+    app,
+    service=_user_account_service,
+    admin_required=admin_required,
+    csrf=csrf,
+    is_staff_role=_is_staff_role,
+    is_superadmin_role=_is_superadmin_role,
+    integrity_error=pymysql.err.IntegrityError,
+)
 
 
 from routes.public_pages import register_public_pages
@@ -4568,28 +4276,6 @@ def api_report_dead(rid):
     return jsonify({"ok": True, "message": "感谢反馈！已记录并加入优先复检队列", "reports": cnt})
 
 
-@app.route("/api/resource/<int:rid>/detail")
-def api_resource_detail(rid):
-    """返回资源完整详情（含TMDB数据）"""
-    db = get_db()
-    try:
-        cur = db.cursor()
-        cur.execute(
-            "SELECT id, keyword, source, url, title, note, password, "
-            "quality, type, year, rating, datetime, images, "
-            "tmdb_id, created_at "
-            "FROM resources WHERE id = %s", (rid,)
-        )
-        item = cur.fetchone()
-        if not item:
-            return jsonify({"error": "资源不存在"}), 404
-        # 访客剥离提取码；见审计 P0 REQUIRE_LOGIN=0
-        item = _mask_secrets(item)
-        return jsonify({"item": item})
-    finally:
-        db.close()
-
-
 # ── ④ TMDB 热门排行 ──
 @app.route("/api/tmdb/discover")
 def api_tmdb_discover():
@@ -5102,157 +4788,52 @@ def api_docs():
 
 # ==================== 后台管理增强 API ====================
 
-# ── 系统设置 ──
-@app.route("/api/admin/settings")
-@admin_required
-def api_admin_settings():
-    """获取所有系统设置（敏感值脱敏）"""
-    _ensure_telegram_settings_keys()
-    db = get_db()
-    try:
-        cur = db.cursor()
-        cur.execute("SELECT `key`, value, description, updated_at FROM settings ORDER BY `key`")
-        items = cur.fetchall()
-        secret_keys = {"telegram_bot_token", "admin_pass", "tmdb_api_key", "secret_key"}
-        for i in items:
-            i["updated_at"] = str(i["updated_at"]) if i.get("updated_at") else ""
-            if i.get("key") in secret_keys and i.get("value"):
-                i["value_masked"] = _mask_secret(i["value"])
-                i["has_value"] = True
-                # 前端编辑用：不回传明文；有值时用占位提示
-                i["value"] = ""
-            else:
-                i["has_value"] = bool(i.get("value"))
-                i["value_masked"] = ""
-        # 附带当前生效的 TG 登录状态（env 兜底也算）
-        return jsonify({
-            "items": items,
-            "telegram_login": {
-                "enabled": bool(_telegram_bot_token() and _telegram_bot_username()),
-                "bot_username": _telegram_bot_username(),
-                "token_configured": bool(_telegram_bot_token()),
-                "superadmin_ids": sorted(_telegram_superadmin_ids()),
-                "required_chat": _telegram_required_chat(),
-                "required_chat_link": (
-                    (lambda c: (c if c.startswith("http") else f"https://t.me/{c.lstrip('@')}"))(_telegram_required_chat())
-                    if _telegram_required_chat() else ""
-                ),
-            },
-        })
-    finally:
-        db.close()
+def _telegram_login_status():
+    required_chat = _telegram_required_chat()
+    return {
+        "enabled": bool(_telegram_bot_token() and _telegram_bot_username()),
+        "bot_username": _telegram_bot_username(),
+        "token_configured": bool(_telegram_bot_token()),
+        "superadmin_ids": sorted(_telegram_superadmin_ids()),
+        "required_chat": required_chat,
+        "required_chat_link": (
+            (required_chat if required_chat.startswith("http") else f"https://t.me/{required_chat.lstrip('@')}")
+            if required_chat else ""
+        ),
+    }
 
 
-@app.route("/api/admin/settings", methods=["POST"])
-@admin_required
-def api_admin_settings_update():
-    """更新系统设置（upsert）"""
-    _ensure_telegram_settings_keys()
-    data = request.get_json() or {}
-    db = get_db()
-    try:
-        cur = db.cursor()
-        updated = 0
-        settings_list = data.get("settings", [])
-        pairs = []
-        if settings_list:
-            for item in settings_list:
-                if isinstance(item, dict) and "key" in item and "value" in item:
-                    pairs.append((item["key"], item["value"]))
-        else:
-            for k, v in data.items():
-                if k in ("admin_pass", "settings"):
-                    continue
-                pairs.append((k, v))
+def _clear_api_memory_cache():
+    for cache_key in list(_cache.keys()):
+        if "/api/" in cache_key:
+            del _cache[cache_key]
 
-        for k, v in pairs:
-            k = str(k).strip()
-            if not k:
-                continue
-            # 敏感字段留空 = 不修改
-            if k in ("telegram_bot_token", "admin_pass", "tmdb_api_key") and (v is None or str(v).strip() == ""):
-                continue
-            if k == "telegram_bot_username":
-                v = str(v).strip().lstrip("@")
-            cur.execute("SELECT `key` FROM settings WHERE `key`=%s", (k,))
-            if cur.fetchone():
-                cur.execute("UPDATE settings SET value=%s WHERE `key`=%s", (str(v), k))
-            else:
-                cur.execute(
-                    "INSERT INTO settings (`key`, value, description) VALUES (%s, %s, %s)",
-                    (k, str(v), ""),
-                )
-            updated += 1
 
-        # 可选：单独改管理员密码字段（旧逻辑兼容）
-        admin_pass = data.get("admin_pass")
-        if admin_pass:
-            cur.execute("SELECT `key` FROM settings WHERE `key`='admin_pass'")
-            if cur.fetchone():
-                cur.execute("UPDATE settings SET value=%s WHERE `key`='admin_pass'", (str(admin_pass),))
-            else:
-                cur.execute(
-                    "INSERT INTO settings (`key`, value, description) VALUES ('admin_pass', %s, '管理员密码')",
-                    (str(admin_pass),),
-                )
-            updated += 1
+from routes.settings import register_settings_routes
 
-        db.commit()
-        for ck in list(_cache.keys()):
-            if "/api/" in ck:
-                del _cache[ck]
-        return jsonify({"ok": True, "updated": updated})
-    finally:
-        db.close()
+register_settings_routes(
+    app,
+    service=_settings_service,
+    admin_required=admin_required,
+    ensure_telegram_settings_keys=_ensure_telegram_settings_keys,
+    telegram_login_status=_telegram_login_status,
+    clear_api_memory_cache=_clear_api_memory_cache,
+)
 
 
 # ==================== 后台资源管理 API：HTTP 层 ====================
 from repositories.resource_admin import ResourceAdminRepository
 from services.resource_admin_service import ResourceAdminService
+from routes.admin_resources import register_admin_resource_routes
 
 _resource_admin_service = ResourceAdminService(ResourceAdminRepository(get_db))
-
-
-@app.route("/api/admin/resources/batch", methods=["POST"])
-@admin_required
-def api_admin_resources_batch():
-    """批量操作资源: delete/export/update_quality/update_type"""
-    payload, status = _resource_admin_service.batch_resources(request.get_json() or {})
-    if status == 200 and payload.get("ok") and "affected" in payload:
-        _invalidate_resource_cache()
-    return jsonify(payload), status
-
-
-@app.route("/api/admin/resources")
-@admin_required
-def api_admin_resources():
-    """后台资源列表，支持搜索/排序/分页"""
-    page = max(int(request.args.get("page", 1)), 1)
-    per_page = min(int(request.args.get("per_page", 50)), 200)
-    filters = {
-        "q": request.args.get("q", "").strip(),
-        "source": request.args.get("source", ""),
-        "type": request.args.get("type", ""),
-        "quality": request.args.get("quality", ""),
-        "link_status": request.args.get("link_status", "").strip(),
-    }
-    result = _resource_admin_service.list_resources(
-        page=page, per_page=per_page, filters=filters,
-        sort=request.args.get("sort", "created_at"),
-        order=request.args.get("order", "desc"),
-    )
-    return jsonify(result)
-
-
-@app.route("/api/admin/resources/<int:rid>", methods=["POST"])
-@admin_required
-def api_admin_resource_update(rid):
-    """单条资源编辑"""
-    payload, status = _resource_admin_service.update_resource(rid, request.get_json() or {})
-    if status == 200:
-        _invalidate_resource_cache()
-        _log_op(session.get("user_id"), session.get("username"), "resource_update", f"编辑资源 rid={rid}")
-    return jsonify(payload), status
+register_admin_resource_routes(
+    app,
+    service=_resource_admin_service,
+    admin_required=admin_required,
+    invalidate_resource_cache=_invalidate_resource_cache,
+    log_op=_log_op,
+)
 
 
 @app.route("/api/admin/duplicates")
