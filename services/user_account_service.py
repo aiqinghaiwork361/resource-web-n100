@@ -130,6 +130,10 @@ class UserAccountService:
         self.repository.set_github_id(uid, github_id)
         return {"ok": True}, 200
 
+    def unbind_github(self, uid):
+        self.repository.set_github_id(uid, None)
+        return {"ok": True}, 200
+
     def update_profile(self, uid, data):
         nickname = str(data.get("nickname") or "").strip()[:50]
         email = str(data.get("email") or "").strip()[:100]

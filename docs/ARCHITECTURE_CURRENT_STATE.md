@@ -217,3 +217,13 @@
 - 明确锁定安全不变量：只有旧密码验证成功后才允许写入 bcrypt；错误密码、禁用账号或不存在账号均不会触发哈希升级。
 - 新增 `tests/test_authentication_service.py`，覆盖用户名/邮箱查询、连接关闭、成功迁移、错误密码不迁移、禁用账号与最后登录记录。
 - CI 已增加认证层测试步骤；OAuth 与 Telegram 第三方登录、注册/邮箱验证码、账号绑定及完整登录路由回归仍需继续迁移和验收。
+
+
+## 16. 第十二阶段：已分层路由迁出与公开资源查询分层
+
+- 将已完成 Repository / Service 分层的后台资源管理、用户账户/个人资料、系统设置路由从 `app.py` 迁入 `routes/admin_resources.py`、`routes/user_accounts.py`、`routes/settings.py`。注册方式与既有 `routes/favorites.py`、`routes/media.py`、`routes/user_activity.py` 一致：由应用入口注入依赖并保留原 URL、HTTP 方法、endpoint 函数名、管理员装饰器与 CSRF 豁免。
+- 设置读写补齐到既有分层：`repositories/settings.py` 增加全量读取与批量 upsert，`services/settings_service.py` 负责敏感值脱敏、空密钥跳过和用户名去 `@`；后台设置路由只处理鉴权、Telegram 状态拼装与响应。
+- 新增 `repositories/resources.py`、`services/resource_service.py`、`routes/resources.py`，承接公开资源列表、详情、来源标签与来源统计。列表缓存、COUNT 缓存、过滤词条件、访客提取码屏蔽、空结果在线搜索触发和响应字段保持原契约；写库后的资源缓存失效仍由入口与后台写路由调用。
+- `app.py` 继续作为 `gunicorn app:app` 兼容入口。本阶段完成后入口文件为 6,716 行，较本阶段开始时的 7,135 行减少 419 行。
+- 新增 `tests/test_resource_layers.py`、`tests/test_resource_routes.py`、`tests/test_admin_resource_routes.py`、`tests/test_user_account_routes.py`、`tests/test_settings_routes.py`，并扩展 `tests/test_api_route_contracts.py` 扫描 `routes/` 中的路径、endpoint 与装饰器。GitHub Actions 已登记上述测试步骤。
+- 本阶段未迁移登录注册、OAuth/Telegram、导入队列、死链、首页聚合与 TMDB 路由；这些接口仍留在 `app.py`。

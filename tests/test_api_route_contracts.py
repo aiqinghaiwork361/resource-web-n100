@@ -3,7 +3,8 @@ import unittest
 from pathlib import Path
 
 
-APP_SOURCE = Path(__file__).resolve().parents[1] / "app.py"
+ROOT = Path(__file__).resolve().parents[1]
+ROUTE_SOURCES = [ROOT / "app.py", *sorted((ROOT / "routes").glob("*.py"))]
 
 
 def route_contracts(source):
@@ -44,10 +45,17 @@ def route_contracts(source):
     return contracts
 
 
+def load_route_contracts():
+    contracts = {}
+    for path in ROUTE_SOURCES:
+        contracts.update(route_contracts(path.read_text(encoding="utf-8")))
+    return contracts
+
+
 class ApiRouteCompatibilityTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.routes = route_contracts(APP_SOURCE.read_text(encoding="utf-8"))
+        cls.routes = load_route_contracts()
 
     def test_admin_settings_routes_remain_admin_protected(self):
         for method, endpoint in (("GET", "api_admin_settings"),
@@ -66,6 +74,51 @@ class ApiRouteCompatibilityTests(unittest.TestCase):
         self.assertEqual(route["endpoint"], "api_admin_points_adjust")
         self.assertIn("admin_required", route["decorators"])
         self.assertIn("exempt", route["decorators"])
+
+    def test_admin_resource_routes_keep_endpoint_names_and_admin_guard(self):
+        expected = {
+            ("/api/admin/resources", "GET"): "api_admin_resources",
+            ("/api/admin/resources/<int:rid>", "POST"): "api_admin_resource_update",
+            ("/api/admin/resources/batch", "POST"): "api_admin_resources_batch",
+        }
+        for key, endpoint in expected.items():
+            route = self.routes[key]
+            self.assertEqual(route["endpoint"], endpoint)
+            self.assertIn("admin_required", route["decorators"])
+            self.assertNotIn("exempt", route["decorators"])
+
+    def test_user_account_routes_keep_auth_and_csrf_contracts(self):
+        admin_routes = {
+            ("/api/users", "GET"): "api_users",
+            ("/api/users", "POST"): "api_user_add",
+            ("/api/users/<int:uid>", "POST"): "api_user_update",
+            ("/api/users/<int:uid>", "DELETE"): "api_user_delete",
+            ("/api/users/<int:uid>/github", "POST"): "api_user_bind_github",
+        }
+        for key, endpoint in admin_routes.items():
+            route = self.routes[key]
+            self.assertEqual(route["endpoint"], endpoint)
+            self.assertIn("admin_required", route["decorators"])
+
+        csrf_routes = {
+            ("/api/user/bind_github", "POST"): "api_user_bind_github_self",
+            ("/api/user/profile", "POST"): "api_user_update_profile",
+            ("/api/user/change-password", "POST"): "api_user_change_password",
+        }
+        for key, endpoint in csrf_routes.items():
+            route = self.routes[key]
+            self.assertEqual(route["endpoint"], endpoint)
+            self.assertIn("exempt", route["decorators"])
+
+    def test_public_resource_routes_keep_endpoint_names(self):
+        expected = {
+            ("/api/resources", "GET"): "api_resources",
+            ("/api/src_tags", "GET"): "api_src_tags",
+            ("/api/sources", "GET"): "api_sources",
+            ("/api/resource/<int:rid>/detail", "GET"): "api_resource_detail",
+        }
+        for key, endpoint in expected.items():
+            self.assertEqual(self.routes[key]["endpoint"], endpoint)
 
 
 if __name__ == "__main__":
